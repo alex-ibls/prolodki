@@ -74,6 +74,39 @@ export async function SiteHeader() {
   );
 }
 
+function ChannelIcon({ id }: { id: (typeof site.channels)[number]["id"] }) {
+  const common = { viewBox: "0 0 24 24", className: "h-5 w-5", "aria-hidden": true as const };
+  if (id === "vk") {
+    return (
+      <svg {...common}>
+        <path
+          fill="currentColor"
+          d="m9.489.004.729-.003h3.564l.73.003.914.01.433.007.418.011.403.014.388.016.374.021.36.025.345.03.333.033c1.74.196 2.933.616 3.833 1.516.9.9 1.32 2.092 1.516 3.833l.034.333.029.346.025.36.02.373.025.588.012.41.013.644.009.915.004.98-.001 3.313-.003.73-.01.914-.007.433-.011.418-.014.403-.016.388-.021.374-.025.36-.03.345-.033.333c-.196 1.74-.616 2.933-1.516 3.833-.9.9-2.092 1.32-3.833 1.516l-.333.034-.346.029-.36.025-.373.02-.588.025-.41.012-.644.013-.915.009-.98.004-3.313-.001-.73-.003-.914-.01-.433-.007-.418-.011-.403-.014-.388-.016-.374-.021-.36-.025-.345-.03-.333-.033c-1.74-.196-2.933-.616-3.833-1.516-.9-.9-1.32-2.092-1.516-3.833l-.034-.333-.029-.346-.025-.36-.02-.373-.025-.588-.012-.41-.013-.644-.009-.915-.004-.98.001-3.313.003-.73.01-.914.007-.433.011-.418.014-.403.016-.388.021-.374.025-.36.03-.345.033-.333c.196-1.74.616-2.933 1.516-3.833.9-.9 2.092-1.32 3.833-1.516l.333-.034.346-.029.36-.025.373-.02.588-.025.41-.012.644-.013.915-.009ZM6.79 7.3H4.05c.13 6.24 3.25 9.99 8.72 9.99h.31v-3.57c2.01.2 3.53 1.67 4.14 3.57h2.84c-.78-2.84-2.83-4.41-4.11-5.01 1.28-.74 3.08-2.54 3.51-4.98h-2.58c-.56 1.98-2.22 3.78-3.8 3.95V7.3H10.5v6.92c-1.6-.4-3.62-2.34-3.71-6.92Z"
+        />
+      </svg>
+    );
+  }
+  if (id === "youtube") {
+    return (
+      <svg {...common}>
+        <path
+          fill="currentColor"
+          d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"
+        />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common}>
+      <path
+        fill="currentColor"
+        fillRule="evenodd"
+        d="M5 1.25h14A3.75 3.75 0 0 1 22.75 5v14A3.75 3.75 0 0 1 19 22.75H5A3.75 3.75 0 0 1 1.25 19V5A3.75 3.75 0 0 1 5 1.25ZM5.6 4.7h6.3c2.45 0 4 1.4 4 3.5 0 1.6-.95 2.8-2.4 3.25L16.5 19.3h-3.05l-2.6-6.8H8.7v6.8H5.6V4.7Zm3.1 2.45v3.55h2.85c.95 0 1.55-.5 1.55-1.3s-.6-1.3-1.55-1.3H8.7ZM22.4 4.9a3.35 3.35 0 1 0-6.7 0 3.35 3.35 0 1 0 6.7 0Z"
+      />
+    </svg>
+  );
+}
+
 function CartGlyph() {
   return (
     <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
@@ -106,16 +139,35 @@ export function SiteFooter() {
         <div>
           <Logo />
           <p className="mt-3 text-muted">{site.tagline}</p>
+          <ul className="mt-3 flex gap-1">
+            {site.channels.map((channel) => (
+              <li key={channel.id}>
+                <a
+                  href={channel.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={channel.label}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md text-deep hover:bg-foam hover:text-navy"
+                >
+                  <ChannelIcon id={channel.id} />
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
         <div>
-          <a href={`tel:${site.phoneHref}`} className="font-semibold text-deep">
+          <p className="text-xs font-semibold text-muted">Контакты</p>
+          <a href={`tel:${site.phoneHref}`} className="mt-2 block font-semibold text-deep">
             {site.phone}
           </a>
-          <p className="mt-1">{site.email}</p>
+          <p className="mt-1">{site.address}</p>
           <p className="mt-1 text-muted">{site.hours}</p>
         </div>
         <div>
-          <p>{site.address}</p>
+          <Link href="/requisites" className="font-semibold text-deep hover:underline">
+            Реквизиты
+          </Link>
+          <p className="mt-1">{site.shortName}</p>
           <Link href="/privacy" className="mt-2 inline-block text-muted hover:text-deep">
             Политика конфиденциальности
           </Link>
