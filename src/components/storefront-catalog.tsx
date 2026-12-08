@@ -1,4 +1,5 @@
 import { CatalogFilters } from "@/components/catalog-filters";
+import { HomeBanners } from "@/components/home-banners";
 import { CatalogSections } from "@/components/catalog-sections";
 import { listingCard } from "@/components/catalog-ui";
 import { InfiniteProducts } from "@/components/infinite-products";
@@ -8,6 +9,7 @@ import { savedListingIds } from "@/lib/activity";
 import { catalogFacets } from "@/lib/catalog-facets";
 import { catalogQueryFromSearchParams, searchCatalog } from "@/lib/catalog";
 import { categoryPathMap } from "@/lib/sef";
+import { homeBanners } from "@/lib/showcase";
 import { categoryChain, childrenOf } from "@/lib/taxonomy";
 
 export async function StorefrontCatalog({ params }: { params: URLSearchParams }) {
@@ -22,9 +24,11 @@ export async function StorefrontCatalog({ params }: { params: URLSearchParams })
   const categories = categoryChoices(result.categories);
   const cards = result.rows.map((item) => listingCard(item, paths));
   const saved = await savedListingIds(cards.flatMap((item) => (item.id ? [item.id] : [])));
+  const hero = !query.category && !query.q ? await homeBanners() : null;
 
   return (
     <main className={`${pageFrame} max-w-6xl ${query.category ? "" : pageTop}`}>
+      {hero ? <HomeBanners slides={hero.slides} square={hero.square} /> : null}
       <CatalogSections
         categories={result.categories}
         activeSlug={query.category ?? ""}

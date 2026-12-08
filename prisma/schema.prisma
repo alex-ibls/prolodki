@@ -29,6 +29,16 @@ model brands {
   nomenclature nomenclature[]
 }
 
+model banners {
+  id         Int     @id @default(autoincrement())
+  slot       String
+  title      String  @default("")
+  href       String  @default("")
+  image_path String  @default("")
+  sort       Int     @default(0)
+  active     Boolean @default(true)
+}
+
 model cart_items {
   cart_id    String   @db.Uuid
   listing_id String   @db.Uuid
@@ -55,6 +65,9 @@ model categories {
   slug           String           @unique(map: "categories_slug_unique")
   name           String
   sort           Int              @default(0)
+  menu_visible   Boolean          @default(false)
+  menu_image     String           @default("")
+  menu_sort      Int              @default(0)
   attribute_defs attribute_defs[]
   listings       listings[]
   nomenclature   nomenclature[]

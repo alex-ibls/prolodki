@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { CompareNavLink } from "@/components/compare-ui";
 import { Logo } from "@/components/logo";
 import { MobileNav } from "@/components/mobile-nav";
+import { CatalogMenu } from "@/components/catalog-menu";
 import { CatalogSearch } from "@/components/catalog-search";
 import { UserMenu } from "@/components/user-menu";
 import { cartLinkClass } from "@/components/styles";
@@ -11,12 +12,15 @@ import { allCategories } from "@/lib/catalog";
 import { categoryPathMap } from "@/lib/sef";
 import { withoutDemo } from "@/lib/taxonomy";
 import { site } from "@/lib/site";
+import { catalogMenu } from "@/lib/showcase";
 import { getCurrentUser } from "@/lib/session";
 
 export async function SiteHeader() {
   const user = await getCurrentUser();
   const count = await cartCount();
-  const paths = categoryPathMap(withoutDemo(await allCategories()));
+  const categories = withoutDemo(await allCategories());
+  const paths = categoryPathMap(categories);
+  const menu = await catalogMenu(categories);
   const bar = [
     { href: "/", label: "Главная" },
     { href: "/favorites", label: "Избранное" },
@@ -36,6 +40,7 @@ export async function SiteHeader() {
             >
               <Logo />
             </Link>
+            <CatalogMenu items={menu} />
             <div className="min-w-0 flex-1">
               <CatalogSearch paths={paths} />
             </div>

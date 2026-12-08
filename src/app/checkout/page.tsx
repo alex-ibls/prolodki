@@ -63,13 +63,13 @@ export default async function CheckoutPage({
       {orderable.length > 0 ? (
         <div className="grid gap-3">
           {orderable.map((item) => (
-            <section key={item.listingId} className={`${panelClass} flex gap-4`}>
+            <section key={item.listingId} className={`${panelClass} grid gap-4 lg:grid-cols-[8rem_minmax(0,1fr)]`}>
               <PhotoFrame
                 path={item.listing.images[0]?.path}
                 alt=""
-                className="h-24 w-32 shrink-0 rounded-[6px] object-cover"
+                className="h-28 w-full rounded-[6px] object-contain lg:h-24 lg:w-32 lg:object-cover"
               />
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0">
               <p className="font-semibold">{item.listing.title}</p>
               <dl className="mt-3 divide-y divide-line border-y border-line text-sm">
                 <div className="flex items-start justify-between gap-3 py-2">

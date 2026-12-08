@@ -2,6 +2,7 @@ import { eq, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { attributeDefs, brands, categories, listings, nomenclature, orderItems } from "@/db/schema";
 import { DomainError } from "@/lib/errors";
+import { deleteStored } from "@/lib/uploads";
 
 export async function removeCategory(id: number, alsoDeleting = new Set<number>()) {
   const category = await db.query.categories.findFirst({ where: eq(categories.id, id) });
@@ -23,6 +24,7 @@ export async function removeCategory(id: number, alsoDeleting = new Set<number>(
   const still = await db.query.attributeDefs.findFirst({ where: eq(attributeDefs.categoryId, id) });
   if (still) throw new DomainError(`У категории «${category.name}» остались характеристики`);
   await db.delete(categories).where(eq(categories.id, id));
+  if (category.menuImage) await deleteStored(category.menuImage);
 }
 
 export async function brandUsage(id: number) {

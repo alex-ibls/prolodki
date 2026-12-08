@@ -127,6 +127,19 @@ export const categories = pgTable("categories", {
   slug: text("slug").notNull().unique(),
   name: text("name").notNull(),
   sort: integer("sort").notNull().default(0),
+  menuVisible: boolean("menu_visible").notNull().default(false),
+  menuImage: text("menu_image").notNull().default(""),
+  menuSort: integer("menu_sort").notNull().default(0),
+});
+
+export const banners = pgTable("banners", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  slot: text("slot").notNull(),
+  title: text("title").notNull().default(""),
+  href: text("href").notNull().default(""),
+  imagePath: text("image_path").notNull().default(""),
+  sort: integer("sort").notNull().default(0),
+  active: boolean("active").notNull().default(true),
 });
 
 export const brands = pgTable("brands", {
