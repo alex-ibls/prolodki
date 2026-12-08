@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter_Tight } from "next/font/google";
 import { BreadcrumbBar, CrumbProvider } from "@/components/breadcrumbs";
 import { SiteFooter, SiteHeaderSlot } from "@/components/shell";
+import { YandexMetrika } from "@/components/yandex-metrika";
 import { allCategories } from "@/lib/catalog";
 import { allBrands } from "@/lib/taxonomy";
 import { site } from "@/lib/site";
@@ -33,6 +34,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <div className="flex-1">{children}</div>
           <SiteFooter />
         </CrumbProvider>
+        <YandexMetrika />
       </body>
     </html>
   );
