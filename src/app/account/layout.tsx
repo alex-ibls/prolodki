@@ -7,7 +7,7 @@ import { getCurrentUser } from "@/lib/session";
 
 export default function AccountLayout({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense fallback={<main className={`${pageFrame} max-w-6xl`}>Загрузка кабинета…</main>}>
+    <Suspense fallback={null}>
       <AccountFrame>{children}</AccountFrame>
     </Suspense>
   );

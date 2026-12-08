@@ -25,10 +25,24 @@ const labels: Record<string, string> = {
   kit: "Комплектации",
 };
 
-export function crumbsForPath(pathname: string, names: Record<string, string> = {}): Crumb[] {
+export function categoryTrail(chain: { slug: string; name: string }[]): Crumb[] {
+  return chain.map((item, index) => ({
+    href: `/catalog/${chain
+      .slice(0, index + 1)
+      .map((part) => encodeURIComponent(part.slug))
+      .join("/")}`,
+    label: item.name,
+  }));
+}
+
+export function crumbsForPath(
+  pathname: string,
+  names: Record<string, string> = {},
+  brands: Record<string, string> = {},
+): Crumb[] {
   const segments = pathname.split("/").filter(Boolean);
   if (segments.length === 0) return [];
-  if (segments[0] === "catalog") return catalogCrumbs(segments, names);
+  if (segments[0] === "catalog") return catalogCrumbs(segments, names, brands);
   if (segments[0] === "product" && segments[1]) {
     const crumbs = [
       { href: "/", label: "Главная" },
@@ -65,17 +79,47 @@ export function crumbsForPath(pathname: string, names: Record<string, string> = 
   return crumbs.length > 1 ? crumbs : [];
 }
 
-function catalogCrumbs(segments: string[], names: Record<string, string>): Crumb[] {
+function catalogCrumbs(segments: string[], names: Record<string, string>, brands: Record<string, string>): Crumb[] {
   const crumbs: Crumb[] = [{ href: "/", label: "Главная" }];
-  const end = segments.indexOf("filter");
-  const slugs = segments.slice(1, end === -1 ? undefined : end).map(decodeSegment);
+  const decoded = segments.slice(1).map(decodeSegment);
+  const end = decoded.indexOf("filter");
+  const slugs = end === -1 ? decoded : decoded.slice(0, end);
   slugs.forEach((slug, index) => {
     crumbs.push({
-      href: `/catalog/${slugs.slice(0, index + 1).join("/")}`,
+      href: `/catalog/${slugs
+        .slice(0, index + 1)
+        .map((part) => encodeURIComponent(part))
+        .join("/")}`,
       label: names[slug] ?? "Раздел",
     });
   });
+  const place = end === -1 ? "" : catalogPlace(decoded.slice(end + 1), brands);
+  if (place) {
+    crumbs.push({ href: `/${segments.map((part) => encodeURIComponent(decodeSegment(part))).join("/")}`, label: place });
+  } else if (slugs.length === 0 && end !== -1) {
+    crumbs.push({ href: "/catalog", label: "Каталог" });
+  }
   return crumbs;
+}
+
+function catalogPlace(body: string[], brands: Record<string, string>) {
+  if (body.at(-1) === "apply") body = body.slice(0, -1);
+  const parts: string[] = [];
+  for (let index = 0; index < body.length; ) {
+    const key = body[index];
+    if (key === "attr") {
+      index += 4;
+      continue;
+    }
+    const value = body[index + 1];
+    if (!key || !value) break;
+    if (key === "brand") parts.push(brands[value] ?? value);
+    else if (key === "condition") parts.push(value === "new" ? "Новый" : value === "used" ? "БУ" : "");
+    else if (key === "city") parts.push(value);
+    else if (key === "availability") parts.push(value === "stock" ? "В наличии" : value === "order" ? "Под заказ" : "");
+    index += 2;
+  }
+  return parts.filter(Boolean).join(", ");
 }
 
 function decodeSegment(segment: string) {

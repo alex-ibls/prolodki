@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { CrumbTitle } from "@/components/breadcrumbs";
+import { BreadcrumbNav } from "@/components/breadcrumbs";
 import { ProductGallery } from "@/components/product-gallery";
 import { YandexPlaceMap } from "@/components/yandex-place-map";
 import { ErrorNote, HighlightSpecs, highlightSpecs, specsOf, specValue } from "@/components/catalog-ui";
@@ -10,7 +10,9 @@ import { TrackView } from "@/components/track-view";
 import { KitProvider, ProductCost, ProductGroups } from "@/components/product-kit";
 import { pageFrame } from "@/components/styles";
 import { isFavorite } from "@/lib/activity";
-import { publishedListingByPath } from "@/lib/catalog";
+import { allCategories, publishedListingByPath } from "@/lib/catalog";
+import { categoryTrail } from "@/lib/breadcrumbs";
+import { categoryChain } from "@/lib/taxonomy";
 import { deliveryTerm, formatLogistics } from "@/lib/format";
 import { readQuery } from "@/lib/query";
 import { cartOptionsForListing } from "@/lib/cart";
@@ -29,6 +31,7 @@ export default async function ProductPage({
   const item = await publishedListingByPath(slug);
   if (!item) notFound();
   if (item.slug !== slug) redirect(`/product/${item.slug}`);
+  const parents = categoryTrail(categoryChain(await allCategories(), item.category?.slug));
   const saved = await isFavorite(item.id);
   const highlights = highlightSpecs(item);
   const kit = item.source === "company" && item.nomenclatureId ? await kitForNomenclature(item.nomenclatureId) : [];
@@ -55,8 +58,9 @@ export default async function ProductPage({
     })),
   ].filter((row) => row !== null);
   return (
+    <>
+    <BreadcrumbNav crumbs={[{ href: "/", label: "Главная" }, ...parents, { href: `/product/${item.slug}`, label: item.title }]} />
     <main className={`${pageFrame} flex flex-col gap-6 max-md:!pb-[calc(7.5rem+env(safe-area-inset-bottom))] md:grid md:grid-cols-2`}>
-      <CrumbTitle label={item.title} />
       <KitProvider
         groups={kit}
         baseKopeks={item.priceKopeks}
@@ -108,5 +112,6 @@ export default async function ProductPage({
         </div>
       </KitProvider>
     </main>
+    </>
   );
 }

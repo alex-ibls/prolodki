@@ -3,6 +3,7 @@ import { Inter_Tight } from "next/font/google";
 import { BreadcrumbBar, CrumbProvider } from "@/components/breadcrumbs";
 import { SiteFooter, SiteHeaderSlot } from "@/components/shell";
 import { allCategories } from "@/lib/catalog";
+import { allBrands } from "@/lib/taxonomy";
 import { site } from "@/lib/site";
 import "./globals.css";
 
@@ -20,13 +21,15 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const names = Object.fromEntries((await allCategories()).map((item) => [item.slug, item.name]));
+  const [categories, brandRows] = await Promise.all([allCategories(), allBrands()]);
+  const names = Object.fromEntries(categories.map((item) => [item.slug, item.name]));
+  const brands = Object.fromEntries(brandRows.map((item) => [item.slug, item.name]));
   return (
     <html lang="ru" className={`${sans.variable} h-full`} style={{ colorScheme: "light" }}>
       <body className="flex min-h-full flex-col bg-paper antialiased">
         <CrumbProvider>
           <SiteHeaderSlot />
-          <BreadcrumbBar names={names} />
+          <BreadcrumbBar names={names} brands={brands} />
           <div className="flex-1">{children}</div>
           <SiteFooter />
         </CrumbProvider>

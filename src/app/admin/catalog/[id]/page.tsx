@@ -2,14 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { deleteCategoryAction, saveCategoryAction, saveCategoryCharacteristicsAction } from "@/actions/taxonomy";
 import { CharacteristicForm } from "@/components/characteristic-form";
-import { CrumbTitle } from "@/components/breadcrumbs";
+import { BreadcrumbNav } from "@/components/breadcrumbs";
 import { ParentSelect } from "@/components/parent-select";
 import { buttonClass, inputClass, secondaryClass } from "@/components/styles";
 import { allCategories } from "@/lib/catalog";
 import { requireManager } from "@/lib/guards";
 import { readQuery } from "@/lib/query";
 import { categoryCharacteristicLayers } from "@/lib/characteristics";
-import { categoryPath, childrenOf } from "@/lib/taxonomy";
+import { categoryChain, categoryPath, childrenOf } from "@/lib/taxonomy";
 
 export default async function CategoryDetailPage({
   params,
@@ -28,9 +28,17 @@ export default async function CategoryDetailPage({
   const children = childrenOf(categories, category.id);
   const { own: specs, inherited } = await categoryCharacteristicLayers(category.id);
   const sortOf = [...inherited, ...specs].reduce((max, item) => Math.max(max, item.cardOrder), 0);
+  const chain = categoryChain(categories, category.slug);
   return (
     <main className="grid max-w-4xl gap-6">
-      <CrumbTitle label={category.name} />
+      <BreadcrumbNav
+        embedded
+        crumbs={[
+          { href: "/", label: "Главная" },
+          { href: "/admin/catalog", label: "Структура каталога" },
+          ...chain.map((item) => ({ href: `/admin/catalog/${item.id}`, label: item.name })),
+        ]}
+      />
       <h1 className="text-2xl sm:text-3xl">{category.name}</h1>
       <p className="text-sm text-muted">{categoryPath(categories, category.id)}</p>
       {one("error") ? <p className="text-sm text-red-700">{one("error")}</p> : null}

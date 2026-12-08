@@ -6,7 +6,7 @@ import { getCurrentUser } from "@/lib/session";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense fallback={<main className={`${pageFrame} max-w-6xl`}>Загрузка…</main>}>
+    <Suspense fallback={null}>
       <AdminFrame>{children}</AdminFrame>
     </Suspense>
   );
