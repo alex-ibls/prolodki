@@ -19,11 +19,11 @@ import {
 } from "@/lib/auth-fields";
 
 const levels = [
-  { label: "", bar: "bg-transparent", text: "text-muted" },
-  { label: "Слабый", bar: "bg-red-500", text: "text-red-700" },
-  { label: "Средний", bar: "bg-amber-500", text: "text-amber-700" },
-  { label: "Хороший", bar: "bg-navy", text: "text-navy" },
-  { label: "Надёжный", bar: "bg-moss", text: "text-moss" },
+  { label: "" },
+  { label: "Слабый" },
+  { label: "Средний" },
+  { label: "Хороший" },
+  { label: "Надёжный" },
 ] as const;
 
 function fieldClass(invalid: boolean) {
@@ -161,9 +161,16 @@ function PasswordMeter({ password }: { password: string }) {
         aria-valuetext={level.label || "Пароль не задан"}
         className="h-2 overflow-hidden rounded-[6px] bg-line"
       >
-        <div className={`h-full rounded-[6px] transition-[width] ${level.bar}`} style={{ width: `${score * 25}%` }} />
+        <div
+          className="h-full rounded-[6px] bg-moss transition-[width]"
+          style={{ width: `${score * 25}%`, backgroundColor: "var(--moss)" }}
+        />
       </div>
-      {level.label ? <p className={`mt-1 text-xs ${level.text}`}>{level.label}</p> : null}
+      {level.label ? (
+        <p className="mt-1 text-xs text-moss" style={{ color: "var(--moss)" }}>
+          {level.label}
+        </p>
+      ) : null}
     </div>
   );
 }

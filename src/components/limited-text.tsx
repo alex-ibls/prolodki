@@ -30,8 +30,8 @@ export function LimitedText({
       <div className="mt-2 flex items-center gap-3">
         <div className="h-1.5 flex-1 overflow-hidden rounded-[6px] bg-paper">
           <div
-            className={`h-full rounded-[6px] ${full ? "bg-copper" : "bg-navy"}`}
-            style={{ width: `${width}%` }}
+            className="h-full rounded-[6px] bg-moss"
+            style={{ width: `${width}%`, backgroundColor: "var(--moss)" }}
           />
         </div>
         <span className={`shrink-0 text-xs ${full ? "font-semibold text-copper" : "text-muted"}`}>

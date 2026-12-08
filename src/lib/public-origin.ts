@@ -1,3 +1,31 @@
+import { site } from "@/lib/site";
+
+function hostOf(domain: string) {
+  try {
+    return new URL(`https://${domain}`).hostname;
+  } catch {
+    return domain;
+  }
+}
+
+const aliasHosts = new Set(site.aliases.map(hostOf));
+
+export function isAliasHost(hostname: string) {
+  return aliasHosts.has(hostname.trim().toLowerCase());
+}
+
+export function canonicalAuthOrigin(baseUrl: string) {
+  const primary = new URL(site.url).origin;
+  try {
+    const base = new URL(baseUrl);
+    if (isLoopbackHost(base.hostname)) return base.origin;
+    if (isAliasHost(base.hostname)) return primary;
+    return base.origin;
+  } catch {
+    return primary;
+  }
+}
+
 export function isLoopbackHost(value: string) {
   let host = value.trim().toLowerCase();
   if (host.startsWith("[")) host = host.slice(1, host.indexOf("]"));
@@ -10,7 +38,7 @@ export function publicAuthUrl() {
   if (!raw) return null;
   try {
     const url = new URL(raw);
-    if (isLoopbackHost(url.hostname)) return null;
+    if (isLoopbackHost(url.hostname) || isAliasHost(url.hostname)) return null;
     return url.origin;
   } catch {
     return null;
@@ -23,7 +51,8 @@ export function useRequestHostForAuth() {
     const value = process.env[key];
     if (!value) continue;
     try {
-      if (isLoopbackHost(new URL(value).hostname)) delete process.env[key];
+      const host = new URL(value).hostname;
+      if (isLoopbackHost(host) || isAliasHost(host)) delete process.env[key];
     } catch {
       delete process.env[key];
     }

@@ -4,7 +4,7 @@ import { compare } from "bcryptjs";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
-import { isLoopbackHost, useRequestHostForAuth } from "@/lib/public-origin";
+import { canonicalAuthOrigin, isAliasHost, isLoopbackHost, useRequestHostForAuth } from "@/lib/public-origin";
 
 useRequestHostForAuth();
 
@@ -32,14 +32,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   ],
   callbacks: {
     redirect({ url, baseUrl }) {
-      const base = new URL(baseUrl);
+      const origin = canonicalAuthOrigin(baseUrl);
+      const base = new URL(origin);
       const target = new URL(url, base);
+      if (isAliasHost(target.hostname)) {
+        return `${canonicalAuthOrigin(target.origin)}${target.pathname}${target.search}${target.hash}`;
+      }
       if (isLoopbackHost(target.hostname) && !isLoopbackHost(base.hostname)) {
         return `${base.origin}${target.pathname}${target.search}`;
       }
       if (target.origin === base.origin) return target.toString();
-      if (url.startsWith("/") && !url.startsWith("//")) return `${base.origin}${url}`;
-      return base.origin;
+      if (url.startsWith("/") && !url.startsWith("//")) return `${origin}${url}`;
+      return origin;
     },
     jwt({ token, user }) {
       if (user?.id) token.sub = user.id;

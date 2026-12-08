@@ -2,7 +2,7 @@ export const site = {
   name: "Катер-Центр",
   domain: "катерцентр.рф",
   url: "https://катерцентр.рф",
-  aliases: ["катер-центр.рф"],
+  aliases: ["катер-центр.рф", "lodki.in.ru.net"],
   tagline: "Лодки, катера и яхты",
   phone: "+7 (999) 095-10-41",
   phoneHref: "+79990951041",
