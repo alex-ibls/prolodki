@@ -14,7 +14,7 @@ export function AdminTable({
   columns,
   rows,
   filters,
-  bulk,
+  bulk = [],
   bulkAction,
   q,
   sort,
@@ -35,8 +35,8 @@ export function AdminTable({
   columns: AdminColumn[];
   rows: AdminRow[];
   filters: AdminFilter[];
-  bulk: AdminBulkOption[];
-  bulkAction: (formData: FormData) => Promise<void>;
+  bulk?: AdminBulkOption[];
+  bulkAction?: (formData: FormData) => Promise<void>;
   q: string;
   sort: string;
   dir: "asc" | "desc";
@@ -217,38 +217,42 @@ export function AdminTable({
           {rows.length === 0 ? <p className="px-4 py-6 text-sm text-muted">Ничего не найдено.</p> : null}
         </div>
         <div className="flex flex-wrap items-end gap-2">
-          <label className="text-sm">
-            Действие с выбранными
-            <select name={rowOp ? undefined : "op"} value={op} onChange={(event) => setOp(event.target.value)} className="field mt-1 w-full border border-line bg-white px-3 py-2 text-sm outline-none focus:border-navy">
-              {bulk.map((item) => (
-                <option key={item.value} value={item.value}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          {bulk.length > 0 ? (
+            <label className="text-sm">
+              Действие с выбранными
+              <select name={rowOp ? undefined : "op"} value={op} onChange={(event) => setOp(event.target.value)} className="field mt-1 w-full border border-line bg-white px-3 py-2 text-sm outline-none focus:border-navy">
+                {bulk.map((item) => (
+                  <option key={item.value} value={item.value}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
           {needsReason ? (
             <label className="min-w-48 flex-1 text-sm">
               Причина
               <input name="reason" required className="field mt-1 w-full border border-line bg-white px-3 py-2 text-sm outline-none focus:border-navy" />
             </label>
           ) : null}
-          <button
-            className={buttonClass}
-            disabled={picked.length === 0}
-            onClick={(event) => {
-              if (skipConfirm.current) {
-                skipConfirm.current = false;
-                return;
-              }
-              const option = bulk.find((item) => item.value === op);
-              if (!option?.confirm) return;
-              event.preventDefault();
-              setAsk(option);
-            }}
-          >
-            Применить
-          </button>
+          {bulk.length > 0 ? (
+            <button
+              className={buttonClass}
+              disabled={picked.length === 0}
+              onClick={(event) => {
+                if (skipConfirm.current) {
+                  skipConfirm.current = false;
+                  return;
+                }
+                const option = bulk.find((item) => item.value === op);
+                if (!option?.confirm) return;
+                event.preventDefault();
+                setAsk(option);
+              }}
+            >
+              Применить
+            </button>
+          ) : null}
           <a href={excel} className={secondaryClass}>
             Excel{picked.length ? ` (${picked.length})` : ""}
           </a>

@@ -26,7 +26,7 @@ async function AdminFrame({ children }: { children: React.ReactNode }) {
         items={[
           ...(user.staffRole === "manager"
             ? [
-                { href: "/admin/crm", label: "Клиенты" },
+                { href: "/admin/crm", label: "Пользователи" },
                 { href: "/admin/catalog", label: "Каталог" },
                 { href: "/admin/brands", label: "Бренды" },
                 { href: "/admin/nomenclature", label: "Номенклатура" },

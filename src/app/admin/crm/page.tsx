@@ -1,44 +1,39 @@
-import Link from "next/link";
-import { bulkCustomersAction } from "@/actions/admin-bulk";
 import { AdminTable } from "@/components/admin-table";
-import { buttonClass } from "@/components/styles";
 import { adminHref, adminPageSize } from "@/lib/admin-list";
-import { customerColumns, listCustomers } from "@/lib/admin-records";
+import { listUsers, userColumns } from "@/lib/admin-records";
 import { requireManager } from "@/lib/guards";
-import { customerSourceLabel } from "@/lib/labels";
+import { staffRoleLabel } from "@/lib/labels";
 import { readQuery } from "@/lib/query";
 
-export const metadata = { title: "Клиенты" };
+export const metadata = { title: "Пользователи" };
 
-export default async function CustomersPage({
+export default async function UsersPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await requireManager();
   const { one } = await readQuery(searchParams);
-  const list = await listCustomers(one);
+  const list = await listUsers(one);
   return (
     <main>
       <AdminTable
-        title="Клиенты"
+        title="Пользователи"
         basePath="/admin/crm"
-        exportHref={adminHref("/admin/export", { entity: "customers", q: list.q, sort: list.sort, dir: list.dir, source: list.filters.source })}
-        columns={customerColumns}
+        exportHref={adminHref("/admin/export", { entity: "users", q: list.q, sort: list.sort, dir: list.dir, role: list.filters.role })}
+        columns={userColumns}
         rows={list.rows}
         filters={[
           {
-            key: "source",
-            label: "Источник",
-            value: list.filters.source ?? "",
+            key: "role",
+            label: "Роль",
+            value: list.filters.role ?? "",
             options: [
-              { value: "", label: "Все источники" },
-              ...Object.entries(customerSourceLabel).map(([value, label]) => ({ value, label })),
+              { value: "", label: "Все роли" },
+              ...Object.entries(staffRoleLabel).map(([value, label]) => ({ value, label })),
             ],
           },
         ]}
-        bulk={[{ value: "delete", label: "Удалить" }]}
-        bulkAction={bulkCustomersAction}
         q={list.q}
         sort={list.sort}
         dir={list.dir}
@@ -48,11 +43,6 @@ export default async function CustomersPage({
         pageSize={adminPageSize}
         error={one("error")}
         saved={one("saved")}
-        toolbar={
-          <Link href="/admin/crm/customers/new" className={buttonClass}>
-            Новый
-          </Link>
-        }
       />
     </main>
   );

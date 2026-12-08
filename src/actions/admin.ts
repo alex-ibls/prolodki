@@ -40,6 +40,23 @@ export async function moderateAction(formData: FormData) {
   });
 }
 
+export async function updateUserRoleAction(formData: FormData) {
+  const id = String(formData.get("id") || "");
+  await runAction(`/admin/crm/users/${id}`, async (actor) => {
+    if (actor.staffRole !== "manager") throw new DomainError("Роли меняет менеджер");
+    if (!id || actor.id === id) throw new DomainError("Свою роль изменить нельзя");
+    const role = String(formData.get("role") || "");
+    if (role !== "user" && role !== "moderator" && role !== "manager") throw new DomainError("Неизвестная роль");
+    const [person] = await db.select({ id: users.id }).from(users).where(eq(users.id, id));
+    if (!person) throw new DomainError("Пользователь не найден");
+    await db
+      .update(users)
+      .set({ staffRole: role === "user" ? null : role })
+      .where(eq(users.id, id));
+    redirect(`/admin/crm/users/${id}?saved=1`);
+  });
+}
+
 export async function createCustomerAction(formData: FormData) {
   await runAction("/admin/crm/customers/new", async (user) => {
     if (user.staffRole !== "manager") throw new DomainError("CRM доступна менеджеру");

@@ -70,10 +70,10 @@ export function crumbsForPath(
     href += `/${segment}`;
     if (segment === "admin") continue;
     if (segment === "crm") {
-      crumbs.push({ href: "/admin/crm", label: "Клиенты" });
+      crumbs.push({ href: "/admin/crm", label: "Пользователи" });
       continue;
     }
-    if (segment === "customers") continue;
+    if (segment === "customers" || segment === "users") continue;
     const label = segmentLabel(segment, parent, segments[0]);
     if (!label) continue;
     crumbs.push({ href, label });
@@ -140,6 +140,7 @@ function segmentLabel(segment: string, parent: string | undefined, root: string)
     if (parent === "nomenclature") return "Позиция";
     if (parent === "kit") return "Позиция";
     if (parent === "customers") return "Клиент";
+    if (parent === "users") return "Пользователь";
     if (parent === "moderation") return "Товар";
     return "Страница";
   }

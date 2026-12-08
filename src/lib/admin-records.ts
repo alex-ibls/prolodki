@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, ilike, inArray, isNotNull, isNull, or, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import { db } from "@/db";
-import { categories, customers, kitItems, listings, nomenclature, orderItems, orders } from "@/db/schema";
+import { categories, customers, kitItems, listings, nomenclature, orderItems, orders, users } from "@/db/schema";
 import {
   adminExportLimit,
   adminPageSize,
@@ -15,8 +15,8 @@ import {
 import { allCategories } from "@/lib/catalog";
 import { formatDate, formatOffer, formatRub, orderCode } from "@/lib/format";
 import {
-  customerSourceLabel,
   lineStatusLabel,
+  userRoleName,
   listingStatusLabel,
   sourceLabel,
 } from "@/lib/labels";
@@ -39,18 +39,18 @@ export type AdminPage = {
   filters: Record<string, string>;
 };
 
-const customerSources = ["registration", "order", "manual"] as const;
+const userRoles = ["user", "moderator", "manager"] as const;
 const lineStatuses = orderStatusValues;
 const listingStatuses = ["draft", "pending_review", "published", "rejected", "reserved", "archived"] as const;
 const emptyId = "00000000-0000-0000-0000-000000000000";
 
-export const customerColumns: AdminColumn[] = [
+export const userColumns: AdminColumn[] = [
   { key: "name", label: "Имя", sort: "name", firstDir: "asc" },
-  { key: "phone", label: "Телефон" },
   { key: "email", label: "Email" },
-  { key: "city", label: "Город", sort: "city", firstDir: "asc" },
-  { key: "source", label: "Источник" },
-  { key: "created", label: "Создан", sort: "created", firstDir: "desc" },
+  { key: "phone", label: "Телефон" },
+  { key: "role", label: "Роль", sort: "role", firstDir: "asc" },
+  { key: "orders", label: "Заказы", sort: "orders", firstDir: "desc" },
+  { key: "created", label: "Регистрация", sort: "created", firstDir: "desc" },
 ];
 
 export const catalogColumns: AdminColumn[] = [
@@ -104,40 +104,45 @@ export const moderationColumns: AdminColumn[] = [
   { key: "created", label: "Дата", sort: "created", firstDir: "desc" },
 ];
 
-export async function listCustomers(one: Reader, scope?: Scope): Promise<AdminPage> {
-  const state = readList(one, ["name", "city", "created"], "created");
-  const source = oneOf(one("source"), customerSources);
+export async function listUsers(one: Reader, scope?: Scope): Promise<AdminPage> {
+  const state = readList(one, ["name", "role", "orders", "created"], "created");
+  const role = oneOf(one("role"), userRoles);
   const pattern = state.q ? likePattern(state.q) : "";
+  const orderCount = sql<number>`(select count(*)::int from orders where buyer_id = ${users.id})`;
   const where = whereAnd(
-    source ? eq(customers.source, source) : undefined,
+    role === "user" ? isNull(users.staffRole) : role ? eq(users.staffRole, role) : undefined,
     pattern
-      ? or(
-          ilike(customers.name, pattern),
-          ilike(customers.phone, pattern),
-          ilike(customers.email, pattern),
-          ilike(customers.city, pattern),
-        )
+      ? or(ilike(users.name, pattern), ilike(users.email, pattern), ilike(users.phone, pattern), ilike(users.city, pattern))
       : undefined,
-    uuidFilter(customers.id, scope?.ids),
+    uuidFilter(users.id, scope?.ids),
   );
-  const column = state.sort === "name" ? customers.name : state.sort === "city" ? customers.city : customers.createdAt;
-  return finish(state, scope, { source }, () => counted(customers, where), async (limit, offset) => {
+  const column =
+    state.sort === "name" ? users.name : state.sort === "role" ? users.staffRole : state.sort === "orders" ? orderCount : users.createdAt;
+  return finish(state, scope, { role }, () => counted(users, where), async (limit, offset) => {
     const rows = await db
-      .select()
-      .from(customers)
+      .select({
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        phone: users.phone,
+        staffRole: users.staffRole,
+        createdAt: users.createdAt,
+        orders: orderCount,
+      })
+      .from(users)
       .where(where)
-      .orderBy(state.dir === "asc" ? asc(column) : desc(column), asc(customers.id))
+      .orderBy(state.dir === "asc" ? asc(column) : desc(column), asc(users.id))
       .limit(limit)
       .offset(offset);
     return rows.map((row) => ({
       id: row.id,
-      href: `/admin/crm/customers/${row.id}`,
+      href: `/admin/crm/users/${row.id}`,
       cells: {
         name: row.name,
+        email: row.email,
         phone: blank(row.phone),
-        email: blank(row.email),
-        city: blank(row.city),
-        source: customerSourceLabel[row.source],
+        role: userRoleName(row.staffRole),
+        orders: String(row.orders ?? 0),
         created: when(row.createdAt),
       },
     }));
@@ -440,7 +445,7 @@ export async function listModeration(one: Reader, scope?: Scope): Promise<AdminP
 }
 
 const exporters = {
-  customers: { file: "клиенты.xlsx", columns: customerColumns, load: listCustomers },
+  users: { file: "пользователи.xlsx", columns: userColumns, load: listUsers },
   catalog: { file: "каталог.xlsx", columns: catalogColumns, load: listCatalog },
   brands: { file: "бренды.xlsx", columns: brandColumns, load: listBrands },
   kit: { file: "комплектации.xlsx", columns: kitColumns, load: listKit },
@@ -500,7 +505,7 @@ function when(value: Date | null | undefined) {
 }
 
 async function counted(
-  table: typeof customers | typeof orders | typeof listings | typeof nomenclature,
+  table: typeof customers | typeof orders | typeof listings | typeof nomenclature | typeof users,
   where: SQL | undefined,
 ) {
   const [row] = await db.select({ n: count() }).from(table).where(where);

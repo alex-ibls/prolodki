@@ -68,6 +68,17 @@ export const customerSourceLabel = {
   manual: "Вручную",
 } as const;
 
+export const staffRoleLabel = {
+  user: "Пользователь",
+  moderator: "Модератор",
+  manager: "Менеджер",
+} as const;
+
+export function userRoleName(role: string | null) {
+  if (role === "manager" || role === "moderator") return staffRoleLabel[role];
+  return staffRoleLabel.user;
+}
+
 export const stockReasonLabel = {
   import: "Импорт",
   adjustment: "Корректировка",
