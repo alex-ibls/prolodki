@@ -2,30 +2,11 @@ import nodemailer, { type Transporter } from "nodemailer";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { outboundEmails } from "@/db/schema";
-import { headers } from "next/headers";
 import { confirmEmailLetter } from "@/emails/confirm-email";
 import { resetPasswordLetter } from "@/emails/reset-password";
-import { isLoopbackHost, publicAuthUrl } from "@/lib/public-origin";
+import { site } from "@/lib/site";
 
-const productionOrigin = "https://lodki.in.ru.net";
-
-export async function appOrigin() {
-  const configured = publicAuthUrl();
-  if (configured) return configured;
-  try {
-    const incoming = await headers();
-    const host = (incoming.get("x-forwarded-host") ?? incoming.get("host") ?? "").split(",")[0].trim();
-    if (host && !isLoopbackHost(host)) {
-      const forwarded = incoming.get("x-forwarded-proto")?.split(",")[0]?.trim();
-      const proto = forwarded === "http" || forwarded === "https" ? forwarded : "https";
-      return `${proto}://${host}`;
-    }
-  } catch {
-    // Письмо собирается вне запроса.
-  }
-  if (process.env.NODE_ENV === "production") return productionOrigin;
-  return "http://localhost:3000";
-}
+const mailOrigin = site.url;
 
 type SmtpConfig = {
   host: string;
@@ -107,7 +88,7 @@ async function deliver(input: { userId: string; kind: string; to: string; subjec
 export async function sendConfirmEmail(user: { id: string; email: string; name: string; emailVerifyToken: string }) {
   const letter = confirmEmailLetter({
     name: user.name,
-    confirmUrl: `${await appOrigin()}/verify-email?token=${user.emailVerifyToken}`,
+    confirmUrl: `${mailOrigin}/verify-email?token=${user.emailVerifyToken}`,
   });
   return deliver({
     userId: user.id,
@@ -122,7 +103,7 @@ export async function sendConfirmEmail(user: { id: string; email: string; name: 
 export async function sendPasswordResetEmail(user: { id: string; email: string; name: string; token: string }) {
   const letter = resetPasswordLetter({
     name: user.name,
-    resetUrl: `${await appOrigin()}/reset-password?token=${encodeURIComponent(user.token)}`,
+    resetUrl: `${mailOrigin}/reset-password?token=${encodeURIComponent(user.token)}`,
   });
   return deliver({
     userId: user.id,
