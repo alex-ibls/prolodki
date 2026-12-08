@@ -111,22 +111,7 @@ export function CatalogMenu({ items }: { items: CatalogMenuEntry[] }) {
                   <CloseIcon />
                 </button>
                 {items.length > 0 ? (
-                  <ul className="grid grid-cols-2 gap-3 p-3 pt-12 sm:grid-cols-3 sm:p-4 sm:pt-12 md:grid-cols-4 lg:grid-cols-6">
-                    {items.map((item) => (
-                      <li key={item.id}>
-                        <Link
-                          href={item.href}
-                          onClick={() => {
-                            window.setTimeout(() => setOpen(false), 0);
-                          }}
-                          className="flex h-full flex-col rounded-[6px] border border-line bg-white p-3 text-center hover:border-navy"
-                        >
-                          <PhotoFrame path={item.image} alt="" className="aspect-[4/3] w-full object-contain" />
-                          <span className="mt-2 line-clamp-3 text-sm leading-snug text-ink">{item.name}</span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
+                  <CatalogTiles items={items} columns={sheet ? 2 : 5} onNavigate={() => window.setTimeout(() => setOpen(false), 0)} />
                 ) : (
                   <p className="px-4 py-12 text-center text-sm text-muted">Разделы каталога пока не выбраны.</p>
                 )}
@@ -136,6 +121,51 @@ export function CatalogMenu({ items }: { items: CatalogMenuEntry[] }) {
           )
         : null}
     </>
+  );
+}
+
+function CatalogTiles({
+  items,
+  columns,
+  onNavigate,
+}: {
+  items: CatalogMenuEntry[];
+  columns: number;
+  onNavigate: () => void;
+}) {
+  const rows: CatalogMenuEntry[][] = [];
+  for (let index = 0; index < items.length; index += columns) rows.push(items.slice(index, index + columns));
+  const gap = 0.75;
+  return (
+    <div className="grid gap-3 p-3 pt-12 sm:p-4 sm:pt-12">
+      {rows.map((row) => {
+        const centered = row.length < columns && rows.length > 1;
+        return (
+          <ul
+            key={row[0].id}
+            className={centered ? "flex justify-center gap-3" : "grid gap-3"}
+            style={centered ? undefined : { gridTemplateColumns: `repeat(${row.length}, minmax(0, 1fr))` }}
+          >
+            {row.map((item) => (
+              <li
+                key={item.id}
+                className="min-w-0"
+                style={centered ? { width: `calc((100% - ${(columns - 1) * gap}rem) / ${columns})` } : undefined}
+              >
+                <Link
+                  href={item.href}
+                  onClick={onNavigate}
+                  className="flex h-full flex-col rounded-[6px] border border-line bg-white p-3 text-center hover:border-navy"
+                >
+                  <PhotoFrame path={item.image} alt="" className="aspect-[4/3] w-full object-contain" />
+                  <span className="mt-2 line-clamp-3 text-sm leading-snug text-ink">{item.name}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        );
+      })}
+    </div>
   );
 }
 
