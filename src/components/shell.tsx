@@ -26,22 +26,22 @@ export async function SiteHeader() {
     { href: "/favorites", label: "Избранное" },
     { href: "/history", label: "История" },
     { href: user ? "/account/orders" : "/orders", label: "Заказы" },
-    { href: user ? "/account" : "/login", label: user ? "Кабинет" : "Войти" },
   ];
+  const account = { href: user ? "/account" : "/login", label: user ? "Кабинет" : "Войти" };
   return (
     <>
       <header className="sticky top-0 z-40">
         <div className="border-b border-line bg-white">
-          <div className="mx-auto flex max-w-6xl items-center gap-3 px-3 py-3 sm:gap-4 sm:px-4">
+          <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-3 py-3 sm:px-4 md:flex md:gap-4">
             <Link
               href="/"
               aria-label={`${site.name}, ${site.domain}`}
-              className="shrink-0 rounded-xl outline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy"
+              className="col-start-1 row-start-1 shrink-0 rounded-xl outline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy"
             >
               <Logo />
             </Link>
-            <CatalogMenu items={menu} />
-            <div className="min-w-0 flex-1">
+            <div className="col-span-2 row-start-2 mt-3 flex min-w-0 border-t border-line pt-3 md:row-start-auto md:mt-0 md:flex-1 md:border-0 md:pt-0">
+              <CatalogMenu items={menu} />
               <CatalogSearch paths={paths} />
             </div>
             <div className="hidden items-center gap-4 text-sm text-ink lg:flex">
@@ -54,7 +54,9 @@ export async function SiteHeader() {
                 <span className="font-semibold">{site.email}</span>
               </a>
             </div>
-            <UserMenu cartCount={count} loggedIn={Boolean(user)} staffRole={user?.staffRole ?? null} />
+            <div className="col-start-2 row-start-1 md:col-auto md:row-auto">
+              <UserMenu cartCount={count} loggedIn={Boolean(user)} staffRole={user?.staffRole ?? null} />
+            </div>
           </div>
         </div>
         <div className="hidden bg-deep text-white md:block">
@@ -66,6 +68,9 @@ export async function SiteHeader() {
                 </Link>
               ))}
               <CompareNavLink className="px-3 py-3 text-sm text-white/90 hover:text-white" />
+              <Link href={account.href} className="px-3 py-3 text-sm text-white/90 hover:text-white">
+                {account.label}
+              </Link>
             </nav>
             <Link href="/cart" className={`${cartLinkClass} ml-auto`}>
               <CartGlyph />

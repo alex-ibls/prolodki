@@ -7,6 +7,7 @@ import { buttonClass, inputClass, secondaryClass } from "@/components/styles";
 type BannerDraft = {
   id: number;
   title: string;
+  lead: string;
   href: string;
   imagePath: string;
   sort: number;
@@ -20,29 +21,44 @@ export function BannerForm({
   suggestedSort = 0,
 }: {
   action: (formData: FormData) => Promise<void>;
-  slot: "slider" | "square";
+  slot: "slider" | "top" | "bottom";
   banner?: BannerDraft | null;
   suggestedSort?: number;
 }) {
   const [preview, setPreview] = useState("");
-  const frame = slot === "square" ? "aspect-square max-w-xs" : "aspect-[2/1] max-w-xl";
+  const frame = slot === "slider" ? "aspect-[2/1] max-w-xl" : "aspect-[2/1] max-w-sm";
   return (
     <form action={action} className="grid gap-3 rounded-md border border-line bg-card p-4">
       {banner ? <input type="hidden" name="id" value={banner.id} /> : null}
       <input type="hidden" name="slot" value={slot} />
       <PhotoFrame path={preview || banner?.imagePath} alt={banner?.title || ""} className={`${frame} w-full rounded-md bg-foam object-cover`} />
-      <label className="text-sm">
-        Подпись
+      <label className="grid gap-1 text-sm">
+        Заголовок
         <input name="title" defaultValue={banner?.title ?? ""} className={inputClass} />
       </label>
-      <label className="text-sm">
-        Ссылка
-        <input name="href" defaultValue={banner?.href ?? ""} placeholder="/ или https://" className={inputClass} />
+      <label className="grid gap-1 text-sm">
+        Текст
+        <input name="lead" defaultValue={banner?.lead ?? ""} className={inputClass} />
       </label>
-      <label className="text-sm">
-        Порядок
-        <input name="sort" defaultValue={banner?.sort ?? suggestedSort} className={inputClass} />
+      <label className="grid gap-1 text-sm">
+        Куда ведёт
+        <input
+          name="href"
+          defaultValue={banner?.href ?? ""}
+          placeholder="https://site.ru или /catalog/motors"
+          spellCheck={false}
+          className={inputClass}
+        />
+        <span className="text-xs text-muted">Адрес страницы. Если поле пустое, баннер никуда не ведёт.</span>
       </label>
+      {slot === "slider" ? (
+        <label className="text-sm">
+          Порядок
+          <input name="sort" defaultValue={banner?.sort ?? suggestedSort} className={inputClass} />
+        </label>
+      ) : (
+        <input type="hidden" name="sort" value={banner?.sort ?? 0} />
+      )}
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" name="active" className="h-4 w-4 accent-navy" defaultChecked={banner?.active ?? true} />
         Показывать на сайте

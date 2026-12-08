@@ -1,50 +1,125 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode, type TransitionEvent } from "react";
 import { PhotoFrame } from "@/components/photo-frame";
 
 export type BannerView = {
   id: number;
   title: string;
+  lead: string;
   href: string;
   image: string;
 };
 
-export function HomeBanners({ slides, square }: { slides: BannerView[]; square: BannerView | null }) {
-  if (slides.length === 0 && !square) return null;
-  const paired = slides.length > 0 && Boolean(square);
+export function HomeBanners({
+  slides,
+  top,
+  bottom,
+}: {
+  slides: BannerView[];
+  top: BannerView | null;
+  bottom: BannerView | null;
+}) {
+  const tiles = [top, bottom].filter((item): item is BannerView => Boolean(item));
+  if (slides.length === 0 && tiles.length === 0) return null;
+  const paired = slides.length > 0 && tiles.length > 0;
+  const split = paired && tiles.length === 2;
+  const wide = slides.length > 0 && tiles.length === 0;
   return (
-    <div className={`mb-5 grid gap-3 ${paired ? "lg:grid-cols-[2fr_1fr]" : ""}`}>
-      {slides.length > 0 ? <BannerSlider slides={slides} paired={paired} /> : null}
-      {square ? (
-        <div className={slides.length > 0 ? "" : "max-w-sm"}>
-          <BannerFrame banner={square} className="aspect-square" />
+    <div className={paired ? "mb-5 grid gap-3 lg:grid-cols-[2fr_1fr]" : wide ? "relative left-1/2 mb-5 w-screen -translate-x-1/2" : "mb-5"}>
+      {slides.length > 0 ? <BannerSlider slides={slides} paired={paired} wide={wide} /> : null}
+      {tiles.length > 0 ? (
+        <div className={`grid gap-3 ${split ? "lg:h-full lg:min-h-0 lg:grid-rows-2" : slides.length === 0 ? "max-w-xl" : ""}`}>
+          {tiles.map((banner) => (
+            <BannerFrame
+              key={banner.id}
+              banner={banner}
+              className={split ? "aspect-[2/1] min-h-0 lg:aspect-auto lg:h-full" : "aspect-[2/1]"}
+            />
+          ))}
         </div>
       ) : null}
     </div>
   );
 }
 
-function BannerSlider({ slides, paired }: { slides: BannerView[]; paired: boolean }) {
-  const [index, setIndex] = useState(0);
-  const [hover, setHover] = useState(false);
+function BannerSlider({ slides, paired, wide }: { slides: BannerView[]; paired: boolean; wide: boolean }) {
   const count = slides.length;
-  const safe = ((index % count) + count) % count;
-  const slide = slides[safe];
+  const loop = count > 1;
+  const extended = loop ? [slides[count - 1], ...slides, slides[0]] : slides;
+  const [pos, setPos] = useState(loop ? 1 : 0);
+  const [motion, setMotion] = useState(true);
+  const [hover, setHover] = useState(false);
+  const [reduced, setReduced] = useState(false);
+  const current = loop ? (pos <= 0 ? count - 1 : pos >= count + 1 ? 0 : pos - 1) : 0;
 
   useEffect(() => {
-    if (count < 2 || hover) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReduced(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    if (motion) return;
+    let inner = 0;
+    const outer = window.requestAnimationFrame(() => {
+      inner = window.requestAnimationFrame(() => setMotion(true));
+    });
+    return () => {
+      window.cancelAnimationFrame(outer);
+      window.cancelAnimationFrame(inner);
+    };
+  }, [motion]);
+
+  useEffect(() => {
+    if (!loop || hover || reduced) return;
     const timer = window.setInterval(() => {
       if (document.hidden) return;
-      setIndex((current) => current + 1);
+      setMotion(true);
+      setPos((value) => Math.min(value + 1, count + 1));
     }, 5000);
     return () => window.clearInterval(timer);
-  }, [count, hover, safe]);
+  }, [loop, hover, reduced, pos, count]);
 
-  if (!slide) return null;
-  const aspect = paired ? "aspect-[16/9] lg:aspect-[2/1]" : "aspect-[21/9]";
+  function step(delta: number) {
+    if (!loop) return;
+    if (reduced) {
+      const next = (current + delta + count) % count;
+      setMotion(false);
+      setPos(next + 1);
+      return;
+    }
+    setMotion(true);
+    setPos((value) => Math.min(count + 1, Math.max(0, value + delta)));
+  }
+
+  function show(itemIndex: number) {
+    if (!loop || itemIndex === current) return;
+    if (reduced) {
+      setMotion(false);
+      setPos(itemIndex + 1);
+      return;
+    }
+    setMotion(true);
+    setPos(itemIndex + 1);
+  }
+
+  function settle(event: TransitionEvent<HTMLDivElement>) {
+    if (event.propertyName !== "transform" || event.target !== event.currentTarget) return;
+    if (pos === extended.length - 1) {
+      setMotion(false);
+      setPos(1);
+    } else if (pos === 0) {
+      setMotion(false);
+      setPos(count);
+    }
+  }
+
+  if (count === 0) return null;
+  const aspect = wide ? "h-[min(28rem,42.8vw)]" : paired ? "aspect-[16/9] lg:aspect-[2/1]" : "aspect-[21/9]";
   return (
     <div
       className="relative"
@@ -54,13 +129,29 @@ function BannerSlider({ slides, paired }: { slides: BannerView[]; paired: boolea
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
-      <BannerFrame banner={slide} className={aspect} />
-      {count > 1 ? (
+      <div className={`relative overflow-hidden bg-deep ${wide ? "" : "rounded-md"} ${aspect}`}>
+        <div
+          className="flex h-full w-full"
+          style={{
+            transform: `translate3d(${-pos * 100}%, 0, 0)`,
+            transition: motion && !reduced ? "transform 600ms cubic-bezier(0.22, 0.61, 0.36, 1)" : "none",
+          }}
+          onTransitionEnd={settle}
+        >
+          {extended.map((banner, itemIndex) => (
+            <div key={`${banner.id}-${itemIndex}`} className="relative h-full shrink-0 grow-0 basis-full" aria-hidden={itemIndex !== pos} inert={itemIndex !== pos}>
+              <BannerPicture banner={banner} />
+              <BannerCopy banner={banner} wide={wide} />
+            </div>
+          ))}
+        </div>
+      </div>
+      {loop ? (
         <>
-          <SliderButton label="Предыдущий баннер" className="left-3" onClick={() => setIndex((current) => current - 1)}>
+          <SliderButton label="Предыдущий баннер" className="left-3" onClick={() => step(-1)}>
             <Chevron direction="left" />
           </SliderButton>
-          <SliderButton label="Следующий баннер" className="right-3" onClick={() => setIndex((current) => current + 1)}>
+          <SliderButton label="Следующий баннер" className="right-3" onClick={() => step(1)}>
             <Chevron direction="right" />
           </SliderButton>
           <div className="absolute inset-x-0 bottom-3 z-20 flex justify-center">
@@ -70,9 +161,9 @@ function BannerSlider({ slides, paired }: { slides: BannerView[]; paired: boolea
                   key={item.id}
                   type="button"
                   aria-label={`Слайд ${itemIndex + 1}`}
-                  aria-current={itemIndex === safe ? "true" : undefined}
-                  className={`h-2 w-2 rounded-full ${itemIndex === safe ? "bg-white" : "bg-white/45"}`}
-                  onClick={() => setIndex(itemIndex)}
+                  aria-current={itemIndex === current ? "true" : undefined}
+                  className={`h-2 w-2 rounded-full ${itemIndex === current ? "bg-white" : "bg-white/45"}`}
+                  onClick={() => show(itemIndex)}
                 />
               ))}
             </div>
@@ -80,6 +171,16 @@ function BannerSlider({ slides, paired }: { slides: BannerView[]; paired: boolea
         </>
       ) : null}
     </div>
+  );
+}
+
+function BannerPicture({ banner }: { banner: BannerView }) {
+  const image = <PhotoFrame path={banner.image} alt={banner.title || "Баннер"} className="block h-full w-full object-cover" />;
+  if (!banner.href) return image;
+  return (
+    <BannerLink href={banner.href} className="block h-full">
+      {image}
+    </BannerLink>
   );
 }
 
@@ -98,8 +199,29 @@ function BannerFrame({ banner, className }: { banner: BannerView; className: str
           image
         )}
       </div>
+      <BannerCopy banner={banner} compact />
     </div>
   );
+}
+
+function BannerCopy({ banner, compact, wide }: { banner: BannerView; compact?: boolean; wide?: boolean }) {
+  if (!banner.title && !banner.lead) return null;
+  const panel = (
+    <div className={`rounded-md bg-white/85 shadow-sm backdrop-blur-sm ${compact ? "max-w-[14rem] px-2.5 py-1.5" : "max-w-[16rem] px-3 py-2 sm:max-w-sm sm:px-4 sm:py-3"}`}>
+      {banner.title ? (
+        <p className={`font-semibold leading-tight tracking-tight text-deep ${compact ? "text-sm" : "text-lg sm:text-2xl"}`}>{banner.title}</p>
+      ) : null}
+      {banner.lead ? <p className={`text-ink ${compact ? "mt-0.5 text-xs" : "mt-1 text-sm"}`}>{banner.lead}</p> : null}
+    </div>
+  );
+  if (wide) {
+    return (
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-10">
+        <div className="mx-auto w-full max-w-6xl px-3 pt-4 sm:px-4 sm:pt-6">{panel}</div>
+      </div>
+    );
+  }
+  return <div className={`pointer-events-none absolute z-10 ${compact ? "top-2.5 left-2.5" : "top-4 left-4 sm:top-5 sm:left-5"}`}>{panel}</div>;
 }
 
 function BannerLink({ href, className, children }: { href: string; className: string; children: ReactNode }) {

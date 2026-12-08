@@ -136,6 +136,7 @@ export const banners = pgTable("banners", {
   id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
   slot: text("slot").notNull(),
   title: text("title").notNull().default(""),
+  lead: text("lead").notNull().default(""),
   href: text("href").notNull().default(""),
   imagePath: text("image_path").notNull().default(""),
   sort: integer("sort").notNull().default(0),

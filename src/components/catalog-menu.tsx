@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { PhotoFrame } from "@/components/photo-frame";
 
@@ -15,14 +15,20 @@ export type CatalogMenuEntry = {
 
 export function CatalogMenu({ items }: { items: CatalogMenuEntry[] }) {
   const pathname = usePathname();
-  const titleId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [sheet, setSheet] = useState(false);
+  const [top, setTop] = useState(0);
 
   useEffect(() => {
     setMounted(true);
+    const query = window.matchMedia("(max-width: 1023px)");
+    const sync = () => setSheet(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
   }, []);
 
   useEffect(() => {
@@ -31,86 +37,81 @@ export function CatalogMenu({ items }: { items: CatalogMenuEntry[] }) {
 
   useEffect(() => {
     if (!open) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    dialogRef.current?.querySelector<HTMLElement>("button")?.focus();
+    function place() {
+      const header = buttonRef.current?.closest("header");
+      if (!header) return;
+      setTop(header.getBoundingClientRect().bottom);
+    }
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") {
         event.preventDefault();
         setOpen(false);
         buttonRef.current?.focus();
-        return;
-      }
-      if (event.key !== "Tab" || !dialogRef.current) return;
-      const nodes = [...dialogRef.current.querySelectorAll<HTMLElement>("a[href], button:not([disabled])")];
-      const first = nodes[0];
-      const last = nodes[nodes.length - 1];
-      if (!first || !last) return;
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
       }
     }
+    function onPointer(event: PointerEvent) {
+      const target = event.target as Node;
+      if (buttonRef.current?.contains(target) || dialogRef.current?.contains(target)) return;
+      setOpen(false);
+    }
+    place();
+    window.addEventListener("resize", place);
     window.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
     return () => {
-      document.body.style.overflow = previous;
+      window.removeEventListener("resize", place);
       window.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
     };
   }, [open]);
-
-  function dismiss() {
-    setOpen(false);
-  }
-
-  function close() {
-    dismiss();
-    buttonRef.current?.focus();
-  }
 
   return (
     <>
       <button
         ref={buttonRef}
         type="button"
-        className="btn inline-flex h-10 shrink-0 items-center gap-2 bg-navy px-3 text-sm font-semibold text-white hover:bg-navy-hover"
+        className="catalog-addon inline-flex h-10 shrink-0 items-center gap-2 bg-moss px-3 text-sm font-semibold text-white hover:bg-moss-hover"
+        style={{ borderRadius: "6px 0 0 6px" }}
         aria-label="Каталог"
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-controls="catalog-menu"
-        onClick={() => setOpen(true)}
+        onClick={() => setOpen((value) => !value)}
       >
         <GridIcon />
-        <span className="hidden sm:inline">Каталог</span>
+        <span>Каталог</span>
       </button>
       {mounted && open
         ? createPortal(
             <div
-              ref={dialogRef}
-              id="catalog-menu"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby={titleId}
-              className="fixed inset-0 z-50 flex flex-col bg-paper"
+              className={sheet ? "fixed inset-x-0 z-30" : "fixed inset-x-0 z-30 mx-auto w-full max-w-6xl px-3 sm:px-4"}
+              style={sheet ? { top, bottom: "calc(3.5rem + env(safe-area-inset-bottom))" } : { top }}
             >
-              <div className="flex items-center justify-between border-b border-line bg-white px-3 py-3 sm:px-4">
-                <p id={titleId} className="text-lg font-semibold text-deep">
-                  Каталог
-                </p>
+              <div
+                ref={dialogRef}
+                id="catalog-menu"
+                role="dialog"
+                aria-label="Каталог"
+                style={sheet ? undefined : ({ "--catalog-top": `${top}px` } as CSSProperties)}
+                className={
+                  sheet
+                    ? "relative flex h-full flex-col overflow-y-auto overscroll-contain rounded-t-[6px] border border-line bg-white/75 shadow-[0_-16px_40px_rgba(50,55,70,0.16)] backdrop-blur-md motion-safe:animate-[sheet-up_220ms_ease-out]"
+                    : "relative flex h-[calc(100dvh-var(--catalog-top)-0.75rem)] flex-col overflow-y-auto overscroll-contain border border-line bg-white/70 shadow-[0_16px_40px_rgba(50,55,70,0.12)] backdrop-blur-md"
+                }
+              >
                 <button
                   type="button"
-                  className="btn inline-flex h-10 w-10 items-center justify-center border border-line bg-white text-ink hover:border-navy"
+                  className="absolute top-2 right-2 z-10 inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-line bg-white/90 text-ink hover:bg-white"
                   aria-label="Закрыть"
-                  onClick={close}
+                  onClick={() => {
+                    setOpen(false);
+                    buttonRef.current?.focus();
+                  }}
                 >
                   <CloseIcon />
                 </button>
-              </div>
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
                 {items.length > 0 ? (
-                  <ul className="mx-auto grid max-w-6xl grid-cols-2 gap-3 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:grid-cols-3 sm:p-4 md:grid-cols-4 lg:grid-cols-6">
+                  <ul className="grid grid-cols-2 gap-3 p-3 pt-12 sm:grid-cols-3 sm:p-4 sm:pt-12 md:grid-cols-4 lg:grid-cols-6">
                     {items.map((item) => (
                       <li key={item.id}>
                         <Link
@@ -118,7 +119,7 @@ export function CatalogMenu({ items }: { items: CatalogMenuEntry[] }) {
                           onClick={() => {
                             window.setTimeout(() => setOpen(false), 0);
                           }}
-                          className="flex h-full flex-col rounded-md border border-line bg-white p-3 text-center hover:border-navy"
+                          className="flex h-full flex-col rounded-[6px] border border-line bg-white p-3 text-center hover:border-navy"
                         >
                           <PhotoFrame path={item.image} alt="" className="aspect-[4/3] w-full object-contain" />
                           <span className="mt-2 line-clamp-3 text-sm leading-snug text-ink">{item.name}</span>
@@ -127,7 +128,7 @@ export function CatalogMenu({ items }: { items: CatalogMenuEntry[] }) {
                     ))}
                   </ul>
                 ) : (
-                  <p className="px-4 py-10 text-center text-sm text-muted">Разделы каталога пока не выбраны.</p>
+                  <p className="px-4 py-12 text-center text-sm text-muted">Разделы каталога пока не выбраны.</p>
                 )}
               </div>
             </div>,

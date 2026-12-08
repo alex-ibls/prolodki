@@ -66,6 +66,20 @@ div.field {
   border-radius: 6px;
 }
 
+/* Joined search control: green catalog addon, field on the right. */
+button.catalog-addon {
+  border-radius: 6px 0 0 6px;
+}
+
+input.field.catalog-search {
+  border-radius: 0 6px 6px 0;
+}
+
+input.field.catalog-search::-webkit-search-decoration,
+input.field.catalog-search::-webkit-search-cancel-button {
+  appearance: none;
+}
+
 html {
   color-scheme: light;
 }

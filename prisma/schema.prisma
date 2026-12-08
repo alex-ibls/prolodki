@@ -33,6 +33,7 @@ model banners {
   id         Int     @id @default(autoincrement())
   slot       String
   title      String  @default("")
+  lead       String  @default("")
   href       String  @default("")
   image_path String  @default("")
   sort       Int     @default(0)

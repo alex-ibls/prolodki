@@ -28,7 +28,7 @@ export async function StorefrontCatalog({ params }: { params: URLSearchParams })
 
   return (
     <main className={`${pageFrame} max-w-6xl ${query.category ? "" : pageTop}`}>
-      {hero ? <HomeBanners slides={hero.slides} square={hero.square} /> : null}
+      {hero ? <HomeBanners slides={hero.slides} top={hero.top} bottom={hero.bottom} /> : null}
       <CatalogSections
         categories={result.categories}
         activeSlug={query.category ?? ""}

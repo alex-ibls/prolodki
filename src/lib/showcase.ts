@@ -1,4 +1,4 @@
-import { asc, eq, sql } from "drizzle-orm";
+import { asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { banners, categories } from "@/db/schema";
 import { subtreeIds } from "@/lib/catalog";
@@ -29,6 +29,7 @@ export type CatalogMenuItem = {
 export type HomeBanner = {
   id: number;
   title: string;
+  lead: string;
   href: string;
   image: string;
 };
@@ -45,23 +46,34 @@ function readSort(raw: string) {
 
 function readTitle(raw: string) {
   const value = raw.trim().replace(/\s+/g, " ");
-  if (value.length > 120) throw new DomainError("Подпись — не больше 120 символов");
+  if (value.length > 80) throw new DomainError("Заголовок — не больше 80 символов");
+  return value;
+}
+
+function readLead(raw: string) {
+  const value = raw.trim().replace(/\s+/g, " ");
+  if (value.length > 120) throw new DomainError("Текст — не больше 120 символов");
   return value;
 }
 
 function readHref(raw: string) {
   const value = raw.trim();
   if (!value) return "";
-  if (value.length > 300) throw new DomainError("Ссылка слишком длинная");
+  if (value.length > 300) throw new DomainError("Адрес слишком длинный");
+  if (/\s/.test(value)) throw new DomainError("В адресе не должно быть пробелов");
   if (value.startsWith("/") && !value.startsWith("//") && !value.startsWith("/\\")) return value;
+  const withScheme = /^https?:\/\//i.test(value) ? value : `https://${value}`;
   let url: URL;
   try {
-    url = new URL(value);
+    url = new URL(withScheme);
   } catch {
-    throw new DomainError("Ссылка должна начинаться с / или быть адресом http(s)");
+    throw new DomainError("Укажите адрес страницы: https://site.ru или /catalog/motors");
   }
   if (url.protocol !== "http:" && url.protocol !== "https:") {
-    throw new DomainError("Ссылка должна начинаться с / или быть адресом http(s)");
+    throw new DomainError("Укажите адрес страницы: https://site.ru или /catalog/motors");
+  }
+  if (!url.hostname.includes(".") && url.hostname !== "localhost") {
+    throw new DomainError("Укажите адрес страницы: https://site.ru или /catalog/motors");
   }
   return url.toString();
 }
@@ -125,20 +137,22 @@ export async function homeBanners() {
   const slides = rows
     .filter((row) => row.slot === "slider" && row.active && row.imagePath)
     .map(toBanner);
-  const square = rows.find((row) => row.slot === "square" && row.active && row.imagePath);
-  return { slides, square: square ? toBanner(square) : null };
+  const top = rows.find((row) => (row.slot === "top" || row.slot === "square") && row.active && row.imagePath);
+  const bottom = rows.find((row) => row.slot === "bottom" && row.active && row.imagePath);
+  return { slides, top: top ? toBanner(top) : null, bottom: bottom ? toBanner(bottom) : null };
 }
 
 export async function adminBanners() {
   const rows = await db.select().from(banners).orderBy(asc(banners.sort), asc(banners.id));
   return {
     slides: rows.filter((row) => row.slot === "slider"),
-    square: rows.find((row) => row.slot === "square") ?? null,
+    top: rows.find((row) => row.slot === "top" || row.slot === "square") ?? null,
+    bottom: rows.find((row) => row.slot === "bottom") ?? null,
   };
 }
 
-function toBanner(row: { id: number; title: string; href: string; imagePath: string }): HomeBanner {
-  return { id: row.id, title: row.title, href: row.href, image: row.imagePath };
+function toBanner(row: { id: number; title: string; lead: string; href: string; imagePath: string }): HomeBanner {
+  return { id: row.id, title: row.title, lead: row.lead, href: row.href, image: row.imagePath };
 }
 
 export async function saveCatalogMenu(formData: FormData) {
@@ -184,16 +198,19 @@ export async function saveBanner(formData: FormData) {
     if (current.imagePath) await deleteStored(current.imagePath);
     return;
   }
-  const slot = current?.slot ?? String(formData.get("slot") || "");
-  if (slot !== "slider" && slot !== "square") throw new DomainError("Неизвестный баннер");
-  if (!current && slot === "square") {
-    current = (await db.select().from(banners).where(eq(banners.slot, "square")).limit(1))[0];
+  const rawSlot = current?.slot ?? String(formData.get("slot") || "");
+  const slot = rawSlot === "square" ? "top" : rawSlot;
+  if (slot !== "slider" && slot !== "top" && slot !== "bottom") throw new DomainError("Неизвестный баннер");
+  if (!current && (slot === "top" || slot === "bottom")) {
+    const slots = slot === "top" ? [slot, "square"] : [slot];
+    current = (await db.select().from(banners).where(inArray(banners.slot, slots)).limit(1))[0];
   }
   if (!current && slot === "slider") {
     const existing = await db.select({ id: banners.id }).from(banners).where(eq(banners.slot, "slider"));
     if (existing.length >= maxSlides) throw new DomainError("В слайдере не больше 12 баннеров");
   }
   const title = readTitle(String(formData.get("title") || ""));
+  const lead = readLead(String(formData.get("lead") || ""));
   const href = readHref(String(formData.get("href") || ""));
   const sort = readSort(String(formData.get("sort") || ""));
   const active = formData.get("active") === "on";
@@ -205,9 +222,9 @@ export async function saveBanner(formData: FormData) {
   }
   if (!image) throw new DomainError("Добавьте картинку баннера");
   if (!current) {
-    await db.insert(banners).values({ slot, title, href, imagePath: image, sort, active });
+    await db.insert(banners).values({ slot, title, lead, href, imagePath: image, sort, active });
     return;
   }
-  await db.update(banners).set({ title, href, imagePath: image, sort, active }).where(eq(banners.id, current.id));
+  await db.update(banners).set({ slot, title, lead, href, imagePath: image, sort, active }).where(eq(banners.id, current.id));
   if (image !== current.imagePath && current.imagePath) await deleteStored(current.imagePath);
 }
