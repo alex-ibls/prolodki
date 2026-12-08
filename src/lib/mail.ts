@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { outboundEmails } from "@/db/schema";
 import { headers } from "next/headers";
 import { confirmEmailLetter } from "@/emails/confirm-email";
+import { resetPasswordLetter } from "@/emails/reset-password";
 import { isLoopbackHost, publicAuthUrl } from "@/lib/public-origin";
 
 const productionOrigin = "https://lodki.in.ru.net";
@@ -63,20 +64,16 @@ function smtpTransport(config: SmtpConfig) {
   return transport;
 }
 
-export async function sendConfirmEmail(user: { id: string; email: string; name: string; emailVerifyToken: string }) {
-  const letter = confirmEmailLetter({
-    name: user.name,
-    confirmUrl: `${await appOrigin()}/verify-email?token=${user.emailVerifyToken}`,
-  });
+async function deliver(input: { userId: string; kind: string; to: string; subject: string; text: string; html: string }) {
   const [row] = await db
     .insert(outboundEmails)
     .values({
-      userId: user.id,
-      kind: "confirm_email",
-      toAddress: user.email,
-      subject: letter.subject,
-      bodyText: letter.text,
-      bodyHtml: letter.html,
+      userId: input.userId,
+      kind: input.kind,
+      toAddress: input.to,
+      subject: input.subject,
+      bodyText: input.text,
+      bodyHtml: input.html,
     })
     .returning({ id: outboundEmails.id });
 
@@ -90,10 +87,10 @@ export async function sendConfirmEmail(user: { id: string; email: string; name: 
   try {
     await smtpTransport(smtp).sendMail({
       from: smtp.from,
-      to: user.email,
-      subject: letter.subject,
-      text: letter.text,
-      html: letter.html,
+      to: input.to,
+      subject: input.subject,
+      text: input.text,
+      html: input.html,
     });
     await db.update(outboundEmails).set({ sentAt: new Date(), sendError: "" }).where(eq(outboundEmails.id, row.id));
     return { sent: true, error: "" };
@@ -105,4 +102,34 @@ export async function sendConfirmEmail(user: { id: string; email: string; name: 
       .where(eq(outboundEmails.id, row.id));
     return { sent: false, error: "Не удалось отправить письмо" };
   }
+}
+
+export async function sendConfirmEmail(user: { id: string; email: string; name: string; emailVerifyToken: string }) {
+  const letter = confirmEmailLetter({
+    name: user.name,
+    confirmUrl: `${await appOrigin()}/verify-email?token=${user.emailVerifyToken}`,
+  });
+  return deliver({
+    userId: user.id,
+    kind: "confirm_email",
+    to: user.email,
+    subject: letter.subject,
+    text: letter.text,
+    html: letter.html,
+  });
+}
+
+export async function sendPasswordResetEmail(user: { id: string; email: string; name: string; token: string }) {
+  const letter = resetPasswordLetter({
+    name: user.name,
+    resetUrl: `${await appOrigin()}/reset-password?token=${encodeURIComponent(user.token)}`,
+  });
+  return deliver({
+    userId: user.id,
+    kind: "password_reset",
+    to: user.email,
+    subject: letter.subject,
+    text: letter.text,
+    html: letter.html,
+  });
 }

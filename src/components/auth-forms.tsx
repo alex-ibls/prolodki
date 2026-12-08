@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
-import { loginAction, registerAction } from "@/actions/store";
+import { loginAction, registerAction, requestPasswordResetAction, resetPasswordAction } from "@/actions/store";
 import { CaptchaField } from "@/components/captcha-field";
 import { ErrorNote } from "@/components/catalog-ui";
 import { actionClass, buttonClass, panelClass } from "@/components/styles";
@@ -9,9 +10,11 @@ import {
   type AuthField,
   type AuthFormState,
   captchaError,
+  emailSchema,
   issueMessage,
   loginSchema,
   registerSchema,
+  resetPasswordSchema,
   stateFromMessage,
 } from "@/lib/auth-fields";
 
@@ -214,6 +217,9 @@ export function LoginForm({ next, initialError }: { next: string; initialError?:
           }}
           onBlur={() => fields.blur("password")}
         />
+        <p className="text-right text-sm">
+          <Link href="/forgot-password">Забыли пароль?</Link>
+        </p>
         <button className={actionClass} disabled={pending}>
           {pending ? "Входим…" : "Войти"}
         </button>
@@ -327,6 +333,117 @@ export function RegisterForm({ initialError, captchaSeed }: { initialError?: str
         />
         <button className={buttonClass} disabled={pending}>
           {pending ? "Создаём аккаунт…" : "Создать аккаунт"}
+        </button>
+      </form>
+    </>
+  );
+}
+
+export function ForgotPasswordForm({ initialError, captchaSeed }: { initialError?: string; captchaSeed: string }) {
+  const [state, action, pending] = useActionState(requestPasswordResetAction, stateFromMessage(initialError));
+  const [email, setEmail] = useState("");
+  const [captcha, setCaptcha] = useState("");
+  const fields = useInlineErrors(state);
+  const parsed = emailSchema.safeParse({ email: email.trim() });
+  const issues = parsed.success ? [] : parsed.error.issues;
+  const emailError = fields.message("email", issueMessage(issues, "email"));
+  const codeError = fields.message("captcha", captchaError(captcha));
+
+  return (
+    <>
+      <ErrorNote message={fields.formError} />
+      <form
+        noValidate
+        action={action}
+        className={`${panelClass} mt-4 grid gap-3`}
+        onSubmit={(event) => {
+          fields.attempt();
+          if (!parsed.success || captchaError(captcha)) event.preventDefault();
+        }}
+      >
+        <TextField
+          label="Email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          value={email}
+          error={emailError}
+          onChange={(value) => {
+            setEmail(value);
+            fields.edit("email");
+          }}
+          onBlur={() => fields.blur("email")}
+        />
+        <CaptchaField
+          seed={captchaSeed}
+          value={captcha}
+          error={codeError}
+          onChange={(value) => {
+            setCaptcha(value);
+            fields.edit("captcha");
+          }}
+          onBlur={() => fields.blur("captcha")}
+        />
+        <button className={actionClass} disabled={pending}>
+          {pending ? "Отправляем…" : "Отправить ссылку"}
+        </button>
+      </form>
+    </>
+  );
+}
+
+export function ResetPasswordForm({ token, initialError }: { token: string; initialError?: string }) {
+  const [state, action, pending] = useActionState(resetPasswordAction, stateFromMessage(initialError));
+  const [password, setPassword] = useState("");
+  const [passwordConfirm, setPasswordConfirm] = useState("");
+  const fields = useInlineErrors(state);
+  const parsed = resetPasswordSchema.safeParse({ password, passwordConfirm });
+  const issues = parsed.success ? [] : parsed.error.issues;
+  const passwordError = fields.message("password", issueMessage(issues, "password"));
+  const confirmError = fields.message("passwordConfirm", issueMessage(issues, "passwordConfirm"));
+
+  return (
+    <>
+      <ErrorNote message={fields.formError} />
+      <form
+        noValidate
+        action={action}
+        className={`${panelClass} mt-4 grid gap-3`}
+        onSubmit={(event) => {
+          fields.attempt();
+          if (!parsed.success) event.preventDefault();
+        }}
+      >
+        <input type="hidden" name="token" value={token} />
+        <TextField
+          label="Новый пароль"
+          name="password"
+          type="password"
+          autoComplete="new-password"
+          value={password}
+          error={passwordError}
+          onChange={(value) => {
+            setPassword(value);
+            fields.edit("password");
+          }}
+          onBlur={() => fields.blur("password")}
+        />
+        <PasswordMeter password={password} />
+        <TextField
+          label="Повторите пароль"
+          name="passwordConfirm"
+          type="password"
+          autoComplete="new-password"
+          value={passwordConfirm}
+          error={confirmError}
+          onChange={(value) => {
+            setPasswordConfirm(value);
+            fields.edit("passwordConfirm");
+          }}
+          onBlur={() => fields.blur("passwordConfirm")}
+        />
+        <button className={actionClass} disabled={pending}>
+          {pending ? "Сохраняем…" : "Сохранить пароль"}
         </button>
       </form>
     </>

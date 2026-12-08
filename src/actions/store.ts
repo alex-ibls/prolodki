@@ -7,14 +7,23 @@ import { signIn, signOut } from "@/auth";
 import { db } from "@/db";
 import { cartItems, customers, users } from "@/db/schema";
 import { claimGuestSession, recordListingEvent } from "@/lib/activity";
-import { type AuthFormState, captchaError, firstFormError, loginSchema, registerSchema } from "@/lib/auth-fields";
+import {
+  type AuthFormState,
+  captchaError,
+  emailSchema,
+  firstFormError,
+  loginSchema,
+  registerSchema,
+  resetPasswordSchema,
+} from "@/lib/auth-fields";
 import { verifyCaptcha } from "@/lib/captcha";
 import { assertCartQty, getOrCreateCart, upsertCartItem } from "@/lib/cart";
 import { DomainError, isNextNavigation } from "@/lib/errors";
 import { readGuestToken } from "@/lib/guest";
 import { runAction } from "@/lib/guards";
 import { saveSellerListing } from "@/lib/listings";
-import { sendConfirmEmail } from "@/lib/mail";
+import { sendConfirmEmail, sendPasswordResetEmail } from "@/lib/mail";
+import { createPasswordResetToken, digestToken, findResetUser } from "@/lib/password-reset";
 import { cancelGuestOrder, cancelOrder, orderStatusValues, placeOrder, transitionLine, type OrderStatus } from "@/lib/orders";
 import { getCurrentUser } from "@/lib/session";
 
@@ -40,6 +49,58 @@ export async function loginAction(_prev: AuthFormState, formData: FormData): Pro
   } catch (error) {
     if (isNextNavigation(error)) throw error;
     return { error: "Неверный email или пароль" };
+  }
+  return null;
+}
+
+export async function requestPasswordResetAction(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const parsed = emailSchema.safeParse({ email: String(formData.get("email") || "").trim() });
+  if (!parsed.success) return firstFormError(parsed.error.issues);
+  const captcha = String(formData.get("captcha") || "");
+  const captchaMessage = captchaError(captcha);
+  if (captchaMessage) return { error: captchaMessage, field: "captcha" };
+  if (!(await verifyCaptcha(captcha))) return { error: "Код с картинки не совпал", field: "captcha" };
+
+  const email = parsed.data.email.toLowerCase();
+  const user = await db.query.users.findFirst({ where: eq(users.email, email) });
+  if (user) {
+    const reset = createPasswordResetToken();
+    await db
+      .update(users)
+      .set({ passwordResetToken: reset.digest, passwordResetExpiresAt: reset.expiresAt })
+      .where(eq(users.id, user.id));
+    const delivery = await sendPasswordResetEmail({
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      token: reset.token,
+    });
+    if (!delivery.sent) return { error: "Не удалось отправить письмо. Попробуйте ещё раз чуть позже." };
+  }
+  redirect("/forgot-password?sent=1");
+}
+
+export async function resetPasswordAction(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const parsed = resetPasswordSchema.safeParse({
+    password: formData.get("password"),
+    passwordConfirm: formData.get("passwordConfirm"),
+  });
+  if (!parsed.success) return firstFormError(parsed.error.issues);
+  const token = String(formData.get("token") || "");
+  const user = await findResetUser(token);
+  if (!user) return { error: "Ссылка недействительна или устарела" };
+  const passwordHash = await hash(parsed.data.password, 10);
+  const [updated] = await db
+    .update(users)
+    .set({ passwordHash, passwordResetToken: null, passwordResetExpiresAt: null })
+    .where(and(eq(users.id, user.id), eq(users.passwordResetToken, digestToken(token))))
+    .returning({ id: users.id });
+  if (!updated) return { error: "Ссылка недействительна или устарела" };
+  try {
+    await signIn("credentials", { email: user.email, password: parsed.data.password, redirectTo: "/account" });
+  } catch (error) {
+    if (isNextNavigation(error)) throw error;
+    return { error: "Пароль обновлён. Войдите с новым паролем." };
   }
   return null;
 }

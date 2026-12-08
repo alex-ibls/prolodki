@@ -95,6 +95,8 @@ export const users = pgTable("users", {
   city: text("city").notNull().default(""),
   emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
   emailVerifyToken: text("email_verify_token").unique(),
+  passwordResetToken: text("password_reset_token").unique(),
+  passwordResetExpiresAt: timestamp("password_reset_expires_at", { withTimezone: true }),
   staffRole: staffRole("staff_role"),
   createdAt: timestamps.createdAt,
 });

@@ -5,6 +5,8 @@ Disallow: /account
 Disallow: /api
 Disallow: /login
 Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
 Disallow: /cart
 Disallow: /checkout
 Disallow: /orders

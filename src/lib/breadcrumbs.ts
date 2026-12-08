@@ -12,6 +12,8 @@ const labels: Record<string, string> = {
   history: "История",
   login: "Вход",
   register: "Регистрация",
+  "forgot-password": "Восстановление пароля",
+  "reset-password": "Новый пароль",
   "verify-email": "Подтверждение email",
   orders: "Заказы",
   account: "Кабинет",

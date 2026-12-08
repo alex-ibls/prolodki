@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const authFields = ["name", "email", "password", "captcha"] as const;
+export const authFields = ["name", "email", "password", "passwordConfirm", "captcha"] as const;
 export type AuthField = (typeof authFields)[number];
 
 export type AuthFormState = {
@@ -18,6 +18,20 @@ export const loginSchema = z.object({
   email: z.email("Укажите email"),
   password: z.string().min(1, "Укажите пароль"),
 });
+
+export const emailSchema = z.object({
+  email: z.email("Укажите email"),
+});
+
+export const resetPasswordSchema = z
+  .object({
+    password: z.string().min(6, "Пароль от 6 символов"),
+    passwordConfirm: z.string().min(1, "Повторите пароль"),
+  })
+  .refine((value) => value.password === value.passwordConfirm, {
+    message: "Пароли не совпадают",
+    path: ["passwordConfirm"],
+  });
 
 type Issue = { path: PropertyKey[]; message: string };
 
@@ -41,6 +55,8 @@ const fieldMessages: Record<string, AuthField> = {
   "Укажите email": "email",
   "Укажите пароль": "password",
   "Пароль от 6 символов": "password",
+  "Повторите пароль": "passwordConfirm",
+  "Пароли не совпадают": "passwordConfirm",
   "Введите код с картинки": "captcha",
   "Код с картинки не совпал": "captcha",
   "Такой email уже зарегистрирован": "email",
