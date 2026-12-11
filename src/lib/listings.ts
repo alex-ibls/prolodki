@@ -5,7 +5,8 @@ import {
   listingImages,
   listings,
 } from "@/db/schema";
-import { readListingDescription } from "@/lib/description";
+import { readListingDescription, readTextArea } from "@/lib/description";
+import { readReviewVideos } from "@/lib/videos";
 import { DomainError } from "@/lib/errors";
 import { parseIntStrict, parsePriceToKopeks, parseRublesToKopeks, rubleIssue, parseTenths, textInputLimit } from "@/lib/format";
 import { buyerListingsEnabled, ensureIndividualSeller } from "@/lib/seller";
@@ -15,7 +16,8 @@ import { listingSlugFor } from "@/lib/stock";
 import { effectiveCharacteristics } from "@/lib/characteristics";
 import { assertLeafCategory, ensureBrandName } from "@/lib/taxonomy";
 import { releaseStoredPhoto } from "@/lib/photos";
-import { assertPhotoRoom, photoFiles, removedPhotoIds, saveListingImage } from "@/lib/uploads";
+import { galleryVideoLimit } from "@/lib/photo-limits";
+import { assertPhotoRoom, photoFiles, removedPhotoIds, saveListingImage, savePhoto, saveVideo, videoFiles } from "@/lib/uploads";
 
 export async function defsForCategory(categoryId: number) {
   return effectiveCharacteristics(categoryId);
@@ -105,8 +107,11 @@ export async function saveSellerListing(user: CurrentUser, listingId: string | n
   const removeIds = new Set(removedPhotoIds(formData));
   const kept = (existing?.images ?? []).filter((image) => !removeIds.has(image.id));
   const files = photoFiles(formData);
-  const photoCount = kept.length + files.length;
-  assertPhotoRoom(kept.length, files.length);
+  const clips = videoFiles(formData);
+  const photoCount = kept.length + files.length + clips.length;
+  assertPhotoRoom(kept.length, files.length + clips.length);
+  const keptVideos = kept.filter((image) => image.kind === "video").length;
+  if (keptVideos + clips.length > galleryVideoLimit) throw new DomainError(`Не больше ${galleryVideoLimit} видео`);
   const shouldReview = intent === "submit" || existing?.status === "published";
   if (shouldReview && !user.emailVerifiedAt) {
     throw new DomainError("Подтвердите email, чтобы разместить товар");
@@ -120,6 +125,8 @@ export async function saveSellerListing(user: CurrentUser, listingId: string | n
     categoryId,
     title,
     description: readListingDescription(String(formData.get("description") || "")),
+    baseEquipment: readTextArea(String(formData.get("baseEquipment") || ""), "Базовая комплектация"),
+    reviewVideos: readReviewVideos(formData),
     brandId: brand.brandId,
     brand: brand.brand,
     model,
@@ -157,7 +164,10 @@ export async function saveSellerListing(user: CurrentUser, listingId: string | n
     await db
       .delete(listingImages)
       .where(and(eq(listingImages.listingId, id!), inArray(listingImages.id, doomed.map((image) => image.id))));
-    for (const image of doomed) await releaseStoredPhoto(image.path);
+    for (const image of doomed) {
+      await releaseStoredPhoto(image.path);
+      if (image.posterPath) await releaseStoredPhoto(image.posterPath);
+    }
   }
 
   let sort = kept.reduce((max, image) => Math.max(max, image.sort), -1) + 1;
@@ -165,6 +175,13 @@ export async function saveSellerListing(user: CurrentUser, listingId: string | n
     const stored = await saveListingImage(id!, file);
     if (!stored) continue;
     await db.insert(listingImages).values({ listingId: id!, path: stored, sort });
+    sort += 1;
+  }
+  for (const clip of clips) {
+    const poster = await savePhoto(`listings/${id}`, clip.poster);
+    const stored = await saveVideo(`listings/${id}`, clip.file);
+    if (!poster || !stored) continue;
+    await db.insert(listingImages).values({ listingId: id!, path: stored, posterPath: poster, kind: "video", sort });
     sort += 1;
   }
   return id!;

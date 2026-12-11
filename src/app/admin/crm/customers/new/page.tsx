@@ -35,7 +35,7 @@ export default async function NewCustomerPage({
         </label>
         <label className="text-sm">
           Заметка
-          <textarea name="notes" rows={3} className={inputClass} />
+          <textarea name="notes" rows={3} maxLength={1000} className={inputClass} />
         </label>
         <button className={buttonClass}>Создать</button>
       </form>

@@ -2,9 +2,15 @@
 
 import { useState } from "react";
 
-function photoSrc(path: string) {
+export function mediaUrl(path: string) {
   if (path.startsWith("blob:") || path.startsWith("data:") || path.startsWith("/") || path.startsWith("http")) return path;
   return `/media/${path}`;
+}
+
+export function coverPath(image?: { path?: string | null; kind?: string | null; posterPath?: string | null } | null) {
+  if (!image) return undefined;
+  if (image.kind === "video") return image.posterPath || undefined;
+  return image.path || undefined;
 }
 
 export function PhotoFrame({ path, alt = "", className = "" }: { path?: string | null; alt?: string; className?: string }) {
@@ -14,7 +20,7 @@ export function PhotoFrame({ path, alt = "", className = "" }: { path?: string |
   return (
     // Local uploads are served by the app route and are not part of the image optimizer.
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={photoSrc(path)} alt={alt} draggable={false} className={className} onError={() => setBroken(true)} />
+    <img src={mediaUrl(path)} alt={alt} draggable={false} className={className} onError={() => setBroken(true)} />
   );
 }
 

@@ -3,47 +3,71 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { reorderNomenclaturePhotosAction } from "@/actions/admin";
 import { PhotoFrame } from "@/components/photo-frame";
+import { captureFirstFrame } from "@/components/video-poster";
 import { buttonClass, secondaryClass } from "@/components/styles";
+import { galleryVideoLimit, maxVideoBytes } from "@/lib/photo-limits";
 
-const maxPhotos = 10;
+const listingPhotoLimit = 10;
 
+type MediaImage = { id: string; path: string; kind?: string; posterPath?: string };
 type Preview = { key: string; src: string };
+type VideoPreview = Preview & { file: File; poster: File };
+
+function videoExtension(file: File) {
+  const name = file.name.toLowerCase();
+  if (file.type === "video/mp4" || name.endsWith(".mp4")) return "mp4";
+  if (file.type === "video/webm" || name.endsWith(".webm")) return "webm";
+  return null;
+}
 
 export function PhotoField({
   images = [],
   disabled = false,
   orderable = false,
   nomenclatureId,
+  limit = listingPhotoLimit,
 }: {
-  images?: { id: string; path: string }[];
+  images?: MediaImage[];
   disabled?: boolean;
   orderable?: boolean;
   nomenclatureId?: string;
+  limit?: number;
 }) {
-  if (orderable && !disabled) return <OrderedPhotos images={images} nomenclatureId={nomenclatureId} />;
-  return <StaticPhotoField images={images} disabled={disabled} />;
+  if (orderable && !disabled) return <OrderedPhotos images={images} nomenclatureId={nomenclatureId} limit={limit} />;
+  return <StaticPhotoField images={images} disabled={disabled} limit={limit} />;
 }
 
 function StaticPhotoField({
   images = [],
   disabled = false,
+  limit,
 }: {
-  images?: { id: string; path: string }[];
+  images?: MediaImage[];
   disabled?: boolean;
+  limit: number;
 }) {
   const [message, setMessage] = useState("");
   const [removed, setRemoved] = useState<string[]>([]);
   const [picked, setPicked] = useState<Preview[]>([]);
-  const [pending, setPending] = useState<{ kind: "saved"; id: string } | { kind: "picked"; index: number } | null>(null);
+  const [videos, setVideos] = useState<VideoPreview[]>([]);
+  const [pending, setPending] = useState<{ kind: "saved"; id: string } | { kind: "picked"; index: number } | { kind: "video"; index: number } | null>(null);
+  const videoRef = useRef<HTMLInputElement>(null);
+  const posterRef = useRef<HTMLInputElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const urls = useRef<string[]>([]);
+  const videoUrls = useRef<string[]>([]);
   const kept = images.filter((image) => !removed.includes(image.id));
-  const room = Math.max(0, maxPhotos - kept.length);
-  const canAdd = !disabled && room > 0;
+  const videoCount = kept.filter((image) => image.kind === "video").length + videos.length;
+  const used = kept.length + picked.length + videos.length;
+  const photoRoom = Math.max(0, limit - kept.length - videos.length);
+  const videoRoom = Math.max(0, Math.min(limit - used, galleryVideoLimit - videoCount));
+  const canAdd = !disabled && photoRoom > 0;
+  const canAddVideo = !disabled && videoRoom > 0;
 
   useEffect(() => {
     return () => {
       for (const url of urls.current) URL.revokeObjectURL(url);
+      for (const url of videoUrls.current) URL.revokeObjectURL(url);
     };
   }, []);
 
@@ -59,8 +83,73 @@ function StaticPhotoField({
   function confirmRemove() {
     if (!pending) return;
     if (pending.kind === "saved") setRemoved((current) => [...current, pending.id]);
+    else if (pending.kind === "video") removeVideo(pending.index);
     else removePicked(pending.index);
     setPending(null);
+  }
+
+  function syncVideos(next: VideoPreview[]) {
+    videoUrls.current = next.map((item) => item.src);
+    setVideos(next);
+    const videosInput = videoRef.current;
+    const postersInput = posterRef.current;
+    if (!videosInput || !postersInput) return;
+    const files = new DataTransfer();
+    const posters = new DataTransfer();
+    for (const item of next) {
+      files.items.add(item.file);
+      posters.items.add(item.poster);
+    }
+    videosInput.files = files.files;
+    postersInput.files = posters.files;
+  }
+
+  async function takeVideos(files: File[]) {
+    if (files.length > videoRoom) {
+      setMessage(
+        videoCount >= galleryVideoLimit
+          ? `Не больше ${galleryVideoLimit} видео`
+          : videoRoom === 0
+            ? `В галерее уже ${limit} файлов`
+            : `Можно добавить ещё ${videoRoom} видео`,
+      );
+      return;
+    }
+    const added: VideoPreview[] = [];
+    for (const file of files) {
+      if (!videoExtension(file)) {
+        setMessage("Нужно видео MP4 или WebM");
+        for (const item of added) URL.revokeObjectURL(item.src);
+        return;
+      }
+      if (file.size > maxVideoBytes) {
+        setMessage("Видео больше 100 МБ");
+        for (const item of added) URL.revokeObjectURL(item.src);
+        return;
+      }
+      try {
+        const poster = await captureFirstFrame(file);
+        added.push({
+          key: `${file.name}-${file.size}-${file.lastModified}`,
+          file,
+          poster,
+          src: URL.createObjectURL(poster),
+        });
+      } catch {
+        setMessage("Не удалось прочитать первый кадр");
+        for (const item of added) URL.revokeObjectURL(item.src);
+        return;
+      }
+    }
+    syncVideos([...videos, ...added]);
+    setMessage("");
+  }
+
+  function removeVideo(index: number) {
+    const next = videos.filter((_, videoIndex) => videoIndex !== index);
+    const dropped = videos[index];
+    if (dropped) URL.revokeObjectURL(dropped.src);
+    syncVideos(next);
   }
 
   function showFiles(files: File[]) {
@@ -93,7 +182,8 @@ function StaticPhotoField({
       <div className="mt-1 flex flex-wrap gap-2">
         {kept.map((image) => (
           <div key={image.id} className="relative h-20 w-20">
-            <PhotoFrame path={image.path} className="h-20 w-20 rounded-xl object-cover" />
+            <PhotoFrame path={image.kind === "video" ? image.posterPath : image.path} className="h-20 w-20 rounded-xl object-cover" />
+            {image.kind === "video" ? <PlayMark /> : null}
             {disabled ? null : (
               <button
                 type="button"
@@ -119,6 +209,20 @@ function StaticPhotoField({
             </button>
           </div>
         ))}
+        {videos.map((video, index) => (
+          <div key={video.key} className="relative h-20 w-20">
+            <PhotoFrame path={video.src} className="h-20 w-20 rounded-xl object-cover" />
+            <PlayMark />
+            <button
+              type="button"
+              aria-label="Убрать выбранное видео"
+              onClick={() => setPending({ kind: "video", index })}
+              className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center bg-deep text-sm leading-none text-white"
+            >
+              ×
+            </button>
+          </div>
+        ))}
         {canAdd ? (
           <label className="flex h-20 w-20 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-dashed border-line bg-white text-muted hover:border-navy hover:text-navy">
             <input
@@ -130,10 +234,10 @@ function StaticPhotoField({
               className="sr-only"
               onChange={(event) => {
                 const files = [...(event.currentTarget.files ?? [])];
-                if (files.length > room) {
+                if (files.length > photoRoom) {
                   event.currentTarget.value = "";
                   showFiles([]);
-                  setMessage(room === 1 ? "Можно добавить ещё 1 фото" : `Можно добавить ещё ${room} фото`);
+                  setMessage(photoRoom === 1 ? "Можно добавить ещё 1 фото" : photoRoom === 0 ? `В галерее уже ${limit} файлов` : `Можно добавить ещё ${photoRoom} фото`);
                   return;
                 }
                 showFiles(files);
@@ -146,10 +250,29 @@ function StaticPhotoField({
             <span className="sr-only">Добавить фото</span>
           </label>
         ) : null}
+        {canAddVideo ? (
+          <label className="flex h-20 w-20 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-dashed border-line bg-white text-muted hover:border-navy hover:text-navy">
+            <input
+              type="file"
+              accept="video/mp4,video/webm,.mp4,.webm"
+              multiple
+              className="sr-only"
+              onChange={(event) => {
+                const files = [...(event.currentTarget.files ?? [])];
+                event.currentTarget.value = "";
+                void takeVideos(files);
+              }}
+            />
+            <VideoAddIcon />
+            <span className="sr-only">Добавить видео</span>
+          </label>
+        ) : null}
       </div>
+      <input ref={videoRef} name="videos" type="file" className="sr-only" tabIndex={-1} />
+      <input ref={posterRef} name="videoPosters" type="file" className="sr-only" tabIndex={-1} />
       <span className="mt-1 block text-xs text-muted">
-        До 10 фото. JPEG, PNG или WebP, до 20 МБ
-        {kept.length > 0 ? `. Сейчас ${kept.length} из 10` : ""}
+        До {limit} фото. JPEG, PNG или WebP, до 20 МБ. Видео MP4 или WebM, до 100 МБ, не больше {galleryVideoLimit}: в галерее плеер, превью — первый кадр
+        {used > 0 ? `. Сейчас ${used} из ${limit}` : ""}
       </span>
       {message ? <span className="mt-1 block text-xs text-red-700">{message}</span> : null}
       {pending ? (
@@ -163,9 +286,10 @@ function StaticPhotoField({
   );
 }
 
-type SavedSlot = { kind: "saved"; id: string; path: string };
-type NewSlot = { kind: "new"; key: string; file: File; src: string };
-type Slot = SavedSlot | NewSlot;
+type SavedSlot = { kind: "saved"; id: string; path: string; media: "photo" | "video"; posterPath: string };
+type NewPhotoSlot = { kind: "new"; media: "photo"; key: string; file: File; src: string };
+type NewVideoSlot = { kind: "new"; media: "video"; key: string; file: File; poster: File; src: string };
+type Slot = SavedSlot | NewPhotoSlot | NewVideoSlot;
 type Drag = {
   key: string;
   path: string;
@@ -182,8 +306,9 @@ function slotKey(slot: Slot) {
   return slot.kind === "saved" ? slot.id : slot.key;
 }
 
-function slotPath(slot: Slot) {
-  return slot.kind === "saved" ? slot.path : slot.src;
+function slotPreview(slot: Slot) {
+  if (slot.kind === "saved") return slot.media === "video" ? slot.posterPath : slot.path;
+  return slot.src;
 }
 
 function gapIndex(list: HTMLElement | null, x: number, y: number) {
@@ -203,18 +328,38 @@ function gapIndex(list: HTMLElement | null, x: number, y: number) {
   return row.items[row.items.length - 1].index + 1;
 }
 
-function OrderedPhotos({ images, nomenclatureId }: { images: { id: string; path: string }[]; nomenclatureId?: string }) {
+function OrderedPhotos({
+  images,
+  nomenclatureId,
+  limit,
+}: {
+  images: MediaImage[];
+  nomenclatureId?: string;
+  limit: number;
+}) {
   const [message, setMessage] = useState("");
   const [removed, setRemoved] = useState<string[]>([]);
-  const [slots, setSlots] = useState<Slot[]>(() => images.map((image) => ({ kind: "saved", id: image.id, path: image.path })));
+  const [slots, setSlots] = useState<Slot[]>(() =>
+    images.map((image) => ({
+      kind: "saved",
+      id: image.id,
+      path: image.path,
+      media: image.kind === "video" ? "video" : "photo",
+      posterPath: image.posterPath ?? "",
+    })),
+  );
   const [pending, setPending] = useState<{ kind: "saved"; id: string } | { kind: "new"; key: string } | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLInputElement>(null);
+  const posterRef = useRef<HTMLInputElement>(null);
   const slotsRef = useRef(slots);
   const listRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<Drag | null>(null);
-  const savedCount = slots.filter((slot) => slot.kind === "saved").length;
-  const room = Math.max(0, maxPhotos - savedCount);
+  const videoCount = slots.filter((slot) => slot.media === "video").length;
+  const occupied = slots.filter((slot) => slot.kind === "saved" || slot.media === "video").length;
+  const photoRoom = Math.max(0, limit - occupied);
+  const videoRoom = Math.max(0, Math.min(limit - slots.length, galleryVideoLimit - videoCount));
 
   useEffect(() => {
     return () => {
@@ -235,10 +380,24 @@ function OrderedPhotos({ images, nomenclatureId }: { images: { id: string; path:
 
   function syncFiles(next: Slot[]) {
     const input = inputRef.current;
-    if (!input) return;
-    const transfer = new DataTransfer();
-    for (const slot of next) if (slot.kind === "new") transfer.items.add(slot.file);
-    input.files = transfer.files;
+    const videos = videoRef.current;
+    const posters = posterRef.current;
+    if (!input || !videos || !posters) return;
+    const photoTransfer = new DataTransfer();
+    const videoTransfer = new DataTransfer();
+    const posterTransfer = new DataTransfer();
+    for (const slot of next) {
+      if (slot.kind !== "new") continue;
+      if (slot.media === "video") {
+        videoTransfer.items.add(slot.file);
+        posterTransfer.items.add(slot.poster);
+      } else {
+        photoTransfer.items.add(slot.file);
+      }
+    }
+    input.files = photoTransfer.files;
+    videos.files = videoTransfer.files;
+    posters.files = posterTransfer.files;
   }
 
   function commit(next: Slot[]) {
@@ -279,7 +438,7 @@ function OrderedPhotos({ images, nomenclatureId }: { images: { id: string; path:
       if (!dragRef.current && !moved) return;
       rememberDrag({
         key: slotKey(slot),
-        path: slotPath(slot),
+        path: slotPreview(slot),
         x: ev.clientX,
         y: ev.clientY,
         offsetX: originX - rect.left,
@@ -326,22 +485,67 @@ function OrderedPhotos({ images, nomenclatureId }: { images: { id: string; path:
   }
 
   function takeFiles(files: File[]) {
-    if (files.length > room) {
-      setMessage(room === 1 ? "Можно добавить ещё 1 фото" : room === 0 ? "У товара уже 10 фото" : `Можно добавить ещё ${room} фото`);
+    if (files.length > photoRoom) {
+      setMessage(photoRoom === 1 ? "Можно добавить ещё 1 фото" : photoRoom === 0 ? `В галерее уже ${limit} файлов` : `Можно добавить ещё ${photoRoom} фото`);
       return;
     }
-    for (const slot of slots) if (slot.kind === "new") URL.revokeObjectURL(slot.src);
-    const added: NewSlot[] = files.map((file, index) => ({
+    for (const slot of slots) if (slot.kind === "new" && slot.media === "photo") URL.revokeObjectURL(slot.src);
+    const added: NewPhotoSlot[] = files.map((file, index) => ({
       kind: "new",
+      media: "photo",
       key: `${index}-${file.name}-${file.size}-${file.lastModified}`,
       file,
       src: URL.createObjectURL(file),
     }));
-    commit([...slots.filter((slot) => slot.kind === "saved"), ...added]);
+    commit([...slots.filter((slot) => slot.kind === "saved" || slot.media === "video"), ...added]);
     setMessage("");
   }
 
-  let newIndex = 0;
+  async function takeVideos(files: File[]) {
+    if (files.length > videoRoom) {
+      setMessage(
+        videoCount >= galleryVideoLimit
+          ? `Не больше ${galleryVideoLimit} видео`
+          : videoRoom === 0
+            ? `В галерее уже ${limit} файлов`
+            : `Можно добавить ещё ${videoRoom} видео`,
+      );
+      return;
+    }
+    const added: NewVideoSlot[] = [];
+    for (const file of files) {
+      if (!videoExtension(file)) {
+        setMessage("Нужно видео MP4 или WebM");
+        for (const item of added) URL.revokeObjectURL(item.src);
+        return;
+      }
+      if (file.size > maxVideoBytes) {
+        setMessage("Видео больше 100 МБ");
+        for (const item of added) URL.revokeObjectURL(item.src);
+        return;
+      }
+      try {
+        const poster = await captureFirstFrame(file);
+        added.push({
+          kind: "new",
+          media: "video",
+          key: `${file.name}-${file.size}-${file.lastModified}`,
+          file,
+          poster,
+          src: URL.createObjectURL(poster),
+        });
+      } catch {
+        setMessage("Не удалось прочитать первый кадр");
+        for (const item of added) URL.revokeObjectURL(item.src);
+        return;
+      }
+    }
+    commit([...slots, ...added]);
+    setMessage("");
+  }
+
+  let photoIndex = 0;
+  let videoIndex = 0;
   const preview = drag ? slots.filter((slot) => slotKey(slot) !== drag.key) : slots;
   const cells: Array<{ kind: "slot"; slot: Slot } | { kind: "gap" }> = preview.map((slot) => ({ kind: "slot", slot }));
   if (drag) cells.splice(Math.max(0, Math.min(drag.drop, cells.length)), 0, { kind: "gap" });
@@ -353,8 +557,15 @@ function OrderedPhotos({ images, nomenclatureId }: { images: { id: string; path:
         <input key={id} type="hidden" name="removePhoto" value={id} />
       ))}
       {slots.map((slot) => (
-        <input key={slotKey(slot)} type="hidden" name="photoOrder" value={slot.kind === "saved" ? slot.id : `new:${newIndex++}`} />
+        <input
+          key={slotKey(slot)}
+          type="hidden"
+          name="photoOrder"
+          value={slot.kind === "saved" ? slot.id : slot.media === "video" ? `newvideo:${videoIndex++}` : `new:${photoIndex++}`}
+        />
       ))}
+      <input ref={videoRef} name="videos" type="file" className="sr-only" tabIndex={-1} />
+      <input ref={posterRef} name="videoPosters" type="file" className="sr-only" tabIndex={-1} />
       <div ref={listRef} className="mt-1 flex flex-wrap items-start gap-2">
         {cells.map((cell, index) => {
           if (cell.kind === "gap") {
@@ -369,7 +580,8 @@ function OrderedPhotos({ images, nomenclatureId }: { images: { id: string; path:
               onPointerDown={(event) => startDrag(event, sourceIndex)}
               className="relative h-20 w-20 touch-none cursor-grab select-none active:cursor-grabbing"
             >
-              <PhotoFrame path={slotPath(cell.slot)} className="h-20 w-20 rounded-xl object-cover" />
+              <PhotoFrame path={slotPreview(cell.slot)} className="h-20 w-20 rounded-xl object-cover" />
+              {cell.slot.media === "video" ? <PlayMark /> : null}
               {index === 0 ? (
                 <span className="absolute left-1 top-1 rounded-[6px] bg-deep/80 px-1 text-[10px] leading-4 text-white">Главное</span>
               ) : null}
@@ -384,7 +596,7 @@ function OrderedPhotos({ images, nomenclatureId }: { images: { id: string; path:
             </div>
           );
         })}
-        {room > 0 ? (
+        {photoRoom > 0 ? (
           <label className="flex h-20 w-20 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-dashed border-line bg-white text-muted hover:border-navy hover:text-navy">
             <input
               ref={inputRef}
@@ -404,6 +616,25 @@ function OrderedPhotos({ images, nomenclatureId }: { images: { id: string; path:
             </svg>
             <span className="sr-only">Добавить фото</span>
           </label>
+        ) : (
+          <input ref={inputRef} name="photos" type="file" className="sr-only" tabIndex={-1} />
+        )}
+        {videoRoom > 0 ? (
+          <label className="flex h-20 w-20 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-dashed border-line bg-white text-muted hover:border-navy hover:text-navy">
+            <input
+              type="file"
+              accept="video/mp4,video/webm,.mp4,.webm"
+              multiple
+              className="sr-only"
+              onChange={(event) => {
+                const files = [...(event.currentTarget.files ?? [])];
+                event.currentTarget.value = "";
+                void takeVideos(files);
+              }}
+            />
+            <VideoAddIcon />
+            <span className="sr-only">Добавить видео</span>
+          </label>
         ) : null}
       </div>
       {drag ? (
@@ -415,8 +646,8 @@ function OrderedPhotos({ images, nomenclatureId }: { images: { id: string; path:
         </div>
       ) : null}
       <span className="mt-1 block text-xs text-muted">
-        Первое фото — главное. Перетащите снимок, чтобы изменить порядок. До 10 фото, JPEG, PNG или WebP, до 20 МБ
-        {savedCount > 0 ? `. Сейчас ${savedCount} из 10` : ""}
+        Первое фото — главное. Перетащите снимок, чтобы изменить порядок. До {limit} фото, JPEG, PNG или WebP, до 20 МБ. Видео MP4 или WebM, до 100 МБ, не больше {galleryVideoLimit}: в галерее плеер, превью — первый кадр
+        {slots.length > 0 ? `. Сейчас ${slots.length} из ${limit}` : ""}
       </span>
       {message ? <span className="mt-1 block text-xs text-red-700">{message}</span> : null}
       {pending ? (
@@ -427,6 +658,27 @@ function OrderedPhotos({ images, nomenclatureId }: { images: { id: string; path:
         />
       ) : null}
     </div>
+  );
+}
+
+function PlayMark() {
+  return (
+    <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-deep/80 text-white">
+        <svg viewBox="0 0 24 24" className="ml-0.5 h-3.5 w-3.5" fill="currentColor" aria-hidden>
+          <path d="M8 5v14l11-7z" />
+        </svg>
+      </span>
+    </span>
+  );
+}
+
+function VideoAddIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden>
+      <rect x="3" y="6" width="12" height="12" rx="2" />
+      <path d="m15 10 6-3v10l-6-3z" />
+    </svg>
   );
 }
 

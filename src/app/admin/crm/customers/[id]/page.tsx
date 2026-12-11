@@ -48,7 +48,7 @@ export default async function CustomerPage({
         </label>
         <label className="text-sm">
           Заметка
-          <textarea name="notes" rows={3} defaultValue={customer.notes} className={inputClass} />
+          <textarea name="notes" rows={3} maxLength={1000} defaultValue={customer.notes} className={inputClass} />
         </label>
         <button className={buttonClass}>Сохранить карточку</button>
       </form>

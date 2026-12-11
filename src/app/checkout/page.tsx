@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { checkoutAction, updateCartAction } from "@/actions/store";
 import { ErrorNote } from "@/components/catalog-ui";
-import { PhotoFrame } from "@/components/photo-frame";
+import { coverPath, PhotoFrame } from "@/components/photo-frame";
 import { actionClass, inputClass, pageFrame, panelClass, secondaryClass } from "@/components/styles";
 import { getCartView } from "@/lib/cart";
 import { deliveryTerm, formatRub } from "@/lib/format";
@@ -65,7 +65,7 @@ export default async function CheckoutPage({
           {orderable.map((item) => (
             <section key={item.listingId} className={`${panelClass} grid gap-4 lg:grid-cols-[8rem_minmax(0,1fr)]`}>
               <PhotoFrame
-                path={item.listing.images[0]?.path}
+                path={coverPath(item.listing.images[0])}
                 alt=""
                 className="h-28 w-full rounded-[6px] object-contain lg:h-24 lg:w-32 lg:object-cover"
               />
@@ -168,7 +168,7 @@ export default async function CheckoutPage({
         <div className="py-3">
           <label className="text-sm">
             Комментарий
-            <textarea name="comment" rows={3} className={inputClass} />
+            <textarea name="comment" rows={3} maxLength={1000} className={inputClass} />
           </label>
         </div>
         <label className="flex items-start gap-2 py-3 text-sm">

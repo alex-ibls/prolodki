@@ -18,6 +18,7 @@ import {
 } from "@/lib/auth-fields";
 import { verifyCaptcha } from "@/lib/captcha";
 import { assertCartQty, getOrCreateCart, upsertCartItem } from "@/lib/cart";
+import { readTextArea } from "@/lib/description";
 import { DomainError, isNextNavigation } from "@/lib/errors";
 import { readGuestToken } from "@/lib/guest";
 import { runAction } from "@/lib/guards";
@@ -296,7 +297,7 @@ export async function checkoutAction(formData: FormData) {
       contactName,
       phone,
       city,
-      comment: String(formData.get("comment") || "").trim(),
+      comment: readTextArea(String(formData.get("comment") || ""), "Комментарий"),
     });
     redirect(user ? `/account/orders/${orderId}` : `/orders/${orderId}`);
   } catch (error) {

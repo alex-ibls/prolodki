@@ -2,7 +2,7 @@ import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { categories, nomenclature, stockMovements } from "@/db/schema";
 import { csvRecords } from "@/lib/csv";
-import { readListingDescription } from "@/lib/description";
+import { readListingDescription, readTextArea } from "@/lib/description";
 import { DomainError } from "@/lib/errors";
 import { parseIntStrict, parsePriceToKopeks, textInputLimit } from "@/lib/format";
 import { readOnOrder } from "@/lib/labels";
@@ -352,6 +352,8 @@ export async function saveNomenclatureItem(
     model: string;
     year: number | null;
     description: string;
+    baseEquipment?: string;
+    reviewVideos?: string;
     priceKopeks: number;
     compareAtKopeks: number | null;
     logisticsKopeks?: number | null;
@@ -367,6 +369,7 @@ export async function saveNomenclatureItem(
   if (input.title.trim().length < 3) throw new DomainError("Укажите название");
   if (input.model.length > textInputLimit) throw new DomainError(`Модель — не больше ${textInputLimit} символов`);
   const description = readListingDescription(input.description);
+  const baseEquipment = readTextArea(input.baseEquipment ?? "", "Базовая комплектация");
   if (input.quantityOnHand < 0) throw new DomainError("Остаток не может быть отрицательным");
 
   const duplicate = await db.query.nomenclature.findFirst({ where: eq(nomenclature.sku, sku) });
@@ -384,6 +387,8 @@ export async function saveNomenclatureItem(
         model: input.model,
         year: input.year,
         description,
+        baseEquipment,
+        reviewVideos: input.reviewVideos ?? "",
         priceKopeks: input.priceKopeks,
         compareAtKopeks: input.compareAtKopeks,
         logisticsKopeks: input.logisticsKopeks ?? null,
@@ -423,6 +428,8 @@ export async function saveNomenclatureItem(
       model: input.model,
       year: input.year,
       description,
+      baseEquipment,
+      reviewVideos: input.reviewVideos ?? "",
       priceKopeks: input.priceKopeks,
       compareAtKopeks: input.compareAtKopeks,
       logisticsKopeks: input.logisticsKopeks ?? null,

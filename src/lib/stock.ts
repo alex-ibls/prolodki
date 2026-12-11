@@ -76,6 +76,8 @@ export async function syncPublishedListing(executor: Executor, nomenclatureId: s
     categoryId: item.categoryId,
     title: item.title,
     description: item.description,
+    baseEquipment: item.baseEquipment,
+    reviewVideos: item.reviewVideos,
     brandId: item.brandId,
     brand: item.brand,
     model: item.model,

@@ -18,7 +18,6 @@ export async function StorefrontCatalog({ params }: { params: URLSearchParams })
   const query = catalogQueryFromSearchParams(current);
   const result = await searchCatalog(query);
   const paths = categoryPathMap(result.categories);
-  const selected = result.categories.find((item) => item.slug === query.category);
   const search = current.toString();
   const facets = await catalogFacets(query.category, result.categories);
   const categories = categoryChoices(result.categories);
@@ -46,9 +45,6 @@ export async function StorefrontCatalog({ params }: { params: URLSearchParams })
           />
         }
       >
-        {selected ? (
-          <h1 className="mb-3 font-display text-xl font-extrabold tracking-tight text-deep md:text-2xl">{selected.name}</h1>
-        ) : null}
         <QuickFilters search={search} paths={paths} />
         <InfiniteProducts
           key={search}

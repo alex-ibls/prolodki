@@ -164,10 +164,12 @@ model listing_events {
 }
 
 model listing_images {
-  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  listing_id String   @db.Uuid
-  path       String
-  sort       Int      @default(0)
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  listing_id  String   @db.Uuid
+  path        String
+  sort        Int      @default(0)
+  kind        String   @default("photo")
+  poster_path String   @default("")
   listings   listings @relation(fields: [listing_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "listing_images_listing_id_listings_id_fk")
 }
 
@@ -181,6 +183,8 @@ model listings {
   title              String
   slug               String                   @unique(map: "listings_slug_unique")
   description        String                   @default("")
+  base_equipment     String                   @default("")
+  review_videos      String                   @default("")
   brand              String                   @default("")
   model              String                   @default("")
   year               Int?
@@ -225,6 +229,8 @@ model nomenclature {
   model                   String                    @default("")
   year                    Int?
   description             String                    @default("")
+  base_equipment          String                    @default("")
+  review_videos           String                    @default("")
   price_kopeks            Int
   compare_at_kopeks       Int?
   quantity_on_hand        Int                       @default(0)
@@ -265,6 +271,8 @@ model nomenclature_images {
   nomenclature_id String       @db.Uuid
   path            String
   sort            Int          @default(0)
+  kind            String       @default("photo")
+  poster_path     String       @default("")
   nomenclature    nomenclature @relation(fields: [nomenclature_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "nomenclature_images_nomenclature_id_nomenclature_id_fk")
 
   @@index([nomenclature_id])

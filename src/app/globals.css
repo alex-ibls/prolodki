@@ -9,8 +9,8 @@
   --line: #d5dee6;
   --card: #ffffff;
   --foam: #e7eef3;
-  --moss: #4fba6f;
-  --moss-hover: #43a862;
+  --moss: #2e69ff;
+  --moss-hover: #2458e6;
   --navy-hover: #2f86c6;
   --muted: #7b8794;
   --radius-xs: 6px;
@@ -66,7 +66,7 @@ div.field {
   border-radius: 6px;
 }
 
-/* Joined search control: green catalog addon, field on the right. */
+/* Joined search control: catalog addon on the left, field on the right. */
 button.catalog-addon {
   border-radius: 6px 0 0 6px;
 }

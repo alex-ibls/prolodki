@@ -100,7 +100,7 @@ export default async function ProductPage({
                 />
               </div>
             ) : null}
-            <ProductFacts description={item.description} specs={specs} />
+            <ProductFacts description={item.description} specs={specs} reviewVideos={item.reviewVideos} baseEquipment={item.baseEquipment} />
             <ProductGroups />
           </div>
         </div>

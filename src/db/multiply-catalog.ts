@@ -67,13 +67,25 @@ async function main() {
     const photos = [...source.images].sort((a, b) => a.sort - b.sort);
     if (photos.length > 0) {
       await db.insert(nomenclatureImages).values(
-        photos.map((photo) => ({ nomenclatureId: created.id, path: photo.path, sort: photo.sort })),
+        photos.map((photo) => ({
+          nomenclatureId: created.id,
+          path: photo.path,
+          sort: photo.sort,
+          kind: photo.kind,
+          posterPath: photo.posterPath,
+        })),
       );
     }
     const listingId = await syncPublishedListing(db, created.id);
     if (photos.length > 0 && listingId) {
       await db.insert(listingImages).values(
-        photos.map((photo) => ({ listingId, path: photo.path, sort: photo.sort })),
+        photos.map((photo) => ({
+          listingId,
+          path: photo.path,
+          sort: photo.sort,
+          kind: photo.kind,
+          posterPath: photo.posterPath,
+        })),
       );
     }
     if ((index + 1) % 25 === 0 || index + 1 === need) console.log(`${index + 1} / ${need}: ${sku} ${priceKopeks / 100}`);

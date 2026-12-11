@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CrumbTitle } from "@/components/breadcrumbs";
 import { specValue } from "@/components/catalog-ui";
 import { CompareRemove, CompareResume, CompareSync } from "@/components/compare-ui";
-import { PhotoFrame } from "@/components/photo-frame";
+import { coverPath, PhotoFrame } from "@/components/photo-frame";
 import { actionClass, pageFrame } from "@/components/styles";
 import { compareIdsFromPath } from "@/lib/compare-list";
 import { loadCompareListings } from "@/lib/compare";
@@ -33,7 +33,7 @@ export default async function ComparePage({ params }: { params: Promise<{ ids?: 
                   return (
                     <th key={item.id} scope="col" className="min-w-40 border-l border-line px-3 py-3 align-top font-normal">
                       <Link href={`/product/${item.slug}`} className="block">
-                        <PhotoFrame path={item.images[0]?.path} className="mx-auto h-[90px] w-[120px] rounded-[6px] object-contain" />
+                        <PhotoFrame path={coverPath(item.images[0])} className="mx-auto h-[90px] w-[120px] rounded-[6px] object-contain" />
                       </Link>
                       <Link href={`/product/${item.slug}`} className="mt-2 block font-semibold text-deep hover:text-navy">
                         {item.title}

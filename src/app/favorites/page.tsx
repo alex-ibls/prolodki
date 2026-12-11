@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { toggleFavoriteAction } from "@/actions/activity";
-import { PhotoFrame } from "@/components/photo-frame";
+import { coverPath, PhotoFrame } from "@/components/photo-frame";
 import { pageFrame, secondaryClass } from "@/components/styles";
 import { favoriteListings } from "@/lib/activity";
 import { formatOffer } from "@/lib/format";
@@ -18,7 +18,7 @@ export default async function FavoritesPage() {
       {items.length === 0 ? <p className="mt-6 text-muted">Пока пусто.</p> : null}
       <ul className="mt-4 space-y-4">
         {items.map((item) => {
-          const photo = item.images[0]?.path;
+          const photo = coverPath(item.images[0]);
           return (
             <li key={item.id} className="flex items-center gap-3">
               <Link href={`/product/${item.slug}`} className="flex min-w-0 flex-1 items-center gap-3">

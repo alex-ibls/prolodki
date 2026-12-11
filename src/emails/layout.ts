@@ -1,7 +1,7 @@
 import { site } from "@/lib/site";
 
 const deep = "#323746";
-const moss = "#4fba6f";
+const moss = "#2e69ff";
 const navy = "#3c96d8";
 const paper = "#ebf1f5";
 const ink = "#464646";

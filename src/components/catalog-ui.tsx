@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CompareButton } from "@/components/compare-ui";
 import { FavoriteButton } from "@/components/product-actions";
-import { PhotoFrame } from "@/components/photo-frame";
+import { coverPath, PhotoFrame } from "@/components/photo-frame";
 import { actionClass } from "@/components/styles";
 import { SpecIcon } from "@/components/spec-icon";
 import { formatOffer, formatPhone, formatRub } from "@/lib/format";
@@ -25,7 +25,7 @@ export type CardData = {
   condition: "new" | "used";
   onOrder: boolean;
   source: "company" | "individual";
-  images: { path: string }[];
+  images: { path: string; kind?: string | null; posterPath?: string | null }[];
   attributes: SpecSource[];
   category?: { name: string; slug?: string; href?: string } | null;
   brand?: string;
@@ -113,7 +113,7 @@ export function SpecGrid({ items }: { items: { key: string; code: string; icon?:
 }
 
 export function ProductCard({ item }: { item: CardData }) {
-  const photo = item.images[0]?.path;
+  const photo = coverPath(item.images[0]);
   const specs = highlightSpecs(item);
   return (
     <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-[6px] bg-white">
@@ -201,7 +201,7 @@ export function listingCard(
     condition: item.condition,
     onOrder: item.onOrder,
     source: item.source,
-    images: item.images.map((image) => ({ path: image.path })),
+    images: item.images.map((image) => ({ path: image.path, kind: image.kind, posterPath: image.posterPath })),
     attributes: item.attributes.map((attr) => ({
       valueNumber: attr.valueNumber,
       valueText: attr.valueText,

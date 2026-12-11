@@ -177,6 +177,8 @@ export const nomenclature = pgTable("nomenclature", {
   model: text("model").notNull().default(""),
   year: integer("year"),
   description: text("description").notNull().default(""),
+  baseEquipment: text("base_equipment").notNull().default(""),
+  reviewVideos: text("review_videos").notNull().default(""),
   priceKopeks: integer("price_kopeks").notNull(),
   compareAtKopeks: integer("compare_at_kopeks"),
   logisticsKopeks: integer("logistics_kopeks"),
@@ -221,6 +223,8 @@ export const listings = pgTable("listings", {
   title: text("title").notNull(),
   slug: text("slug").notNull().unique(),
   description: text("description").notNull().default(""),
+  baseEquipment: text("base_equipment").notNull().default(""),
+  reviewVideos: text("review_videos").notNull().default(""),
   brandId: integer("brand_id").references(() => brands.id),
   brand: text("brand").notNull().default(""),
   model: text("model").notNull().default(""),
@@ -298,6 +302,8 @@ export const listingImages = pgTable("listing_images", {
     .references(() => listings.id),
   path: text("path").notNull(),
   sort: integer("sort").notNull().default(0),
+  kind: text("kind").notNull().default("photo"),
+  posterPath: text("poster_path").notNull().default(""),
 });
 
 export const nomenclatureImages = pgTable(
@@ -309,6 +315,8 @@ export const nomenclatureImages = pgTable(
       .references(() => nomenclature.id),
     path: text("path").notNull(),
     sort: integer("sort").notNull().default(0),
+    kind: text("kind").notNull().default("photo"),
+    posterPath: text("poster_path").notNull().default(""),
   },
   (table) => [index("nomenclature_images_nomenclature_id_idx").on(table.nomenclatureId)],
 );

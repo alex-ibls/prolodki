@@ -1,9 +1,14 @@
-import { readUpload, uploadType } from "@/lib/uploads";
+import { openMedia, readUpload, uploadType } from "@/lib/uploads";
 
-export async function GET(_request: Request, context: { params: Promise<{ path: string[] }> }) {
+export async function GET(request: Request, context: { params: Promise<{ path: string[] }> }) {
   const { path: parts } = await context.params;
+  const key = parts.join("/");
   try {
-    const body = await readUpload(parts.join("/"));
+    if (uploadType(key).startsWith("video/")) {
+      const opened = await openMedia(key, request.headers.get("range"));
+      return new Response(opened.body, { status: opened.status, headers: opened.headers });
+    }
+    const body = await readUpload(key);
     return new Response(body, {
       headers: {
         "Content-Type": uploadType(parts.at(-1) ?? ""),

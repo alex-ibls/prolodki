@@ -1,7 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { PhotoFrame } from "@/components/photo-frame";
+import { mediaUrl, PhotoFrame } from "@/components/photo-frame";
+
+type Slide = { path: string; kind?: string | null; posterPath?: string | null };
+
+function isVideo(image: Slide) {
+  return image.kind === "video";
+}
+
+function previewPath(image: Slide) {
+  return isVideo(image) ? image.posterPath || "" : image.path;
+}
 
 export function ProductGallery({
   title,
@@ -9,7 +19,7 @@ export function ProductGallery({
   attached = false,
 }: {
   title: string;
-  images: { path: string }[];
+  images: Slide[];
   attached?: boolean;
 }) {
   const strip = useRef<HTMLDivElement>(null);
@@ -106,6 +116,7 @@ export function ProductGallery({
   }
 
   function startPan(event: React.PointerEvent<HTMLDivElement>) {
+    if (event.target instanceof Element && event.target.closest("video, button")) return;
     if (!desktopPointer() || event.button !== 0 || images.length < 2) return;
     const node = event.currentTarget;
     pan.current = { id: event.pointerId, x: event.clientX, left: node.scrollLeft, moved: false };
@@ -177,17 +188,29 @@ export function ProductGallery({
           onPointerUp={endPan}
           onPointerCancel={endPan}
         >
-          {images.map((image) => (
+          {images.map((image, imageIndex) => (
             <div key={image.path} className="relative min-w-full shrink-0 basis-full snap-center">
-              <PhotoFrame path={image.path} className="pointer-events-none aspect-[4/3] w-full object-cover" />
-              <Zone
-                label={`Открыть ${title}`}
-                className={`inset-x-0 md:cursor-grab ${panning ? "md:cursor-grabbing" : ""}`}
-                onTap={openViewer}
-                onDown={armDrag}
-                onMove={noteDrag}
-                ready={tapped}
-              />
+              {isVideo(image) ? (
+                <GalleryVideo
+                  path={image.path}
+                  poster={previewPath(image)}
+                  active={imageIndex === index}
+                  frameClass="aspect-[4/3] w-full object-cover"
+                  playerClass="aspect-[4/3] w-full bg-foam object-contain"
+                />
+              ) : (
+                <PhotoFrame path={image.path} className="pointer-events-none aspect-[4/3] w-full object-cover" />
+              )}
+              {isVideo(image) ? null : (
+                <Zone
+                  label={`Открыть ${title}`}
+                  className={`inset-x-0 md:cursor-grab ${panning ? "md:cursor-grabbing" : ""}`}
+                  onTap={openViewer}
+                  onDown={armDrag}
+                  onMove={noteDrag}
+                  ready={tapped}
+                />
+              )}
             </div>
           ))}
         </div>
@@ -209,10 +232,11 @@ export function ProductGallery({
               key={image.path}
               type="button"
               onClick={() => go(imageIndex)}
-              className={`shrink-0 overflow-hidden rounded-[6px] bg-foam ${imageIndex === index ? "ring-2 ring-navy" : ""}`}
-              aria-label={`Фото ${imageIndex + 1}`}
+              className={`relative shrink-0 overflow-hidden rounded-[6px] bg-foam ${imageIndex === index ? "ring-2 ring-navy" : ""}`}
+              aria-label={isVideo(image) ? `Видео ${imageIndex + 1}` : `Фото ${imageIndex + 1}`}
             >
-              <PhotoFrame path={image.path} className="h-16 w-16 rounded-[6px] object-cover sm:h-20 sm:w-20" />
+              <PhotoFrame path={isVideo(image) ? previewPath(image) : image.path} className="h-16 w-16 rounded-[6px] object-cover sm:h-20 sm:w-20" />
+              {isVideo(image) ? <PlayMark /> : null}
             </button>
           ))}
         </div>
@@ -260,11 +284,12 @@ export function ProductGallery({
                     key={image.path}
                     type="button"
                     onClick={() => showTile(imageIndex)}
-                    className={`overflow-hidden rounded-[6px] bg-white ${imageIndex === index ? "ring-2 ring-navy" : ""}`}
+                    className={`relative overflow-hidden rounded-[6px] bg-white ${imageIndex === index ? "ring-2 ring-navy" : ""}`}
                     aria-label={`Открыть фото ${imageIndex + 1}`}
                     aria-current={imageIndex === index ? "true" : undefined}
                   >
-                    <PhotoFrame path={image.path} className="aspect-[4/3] w-full object-cover" />
+                    <PhotoFrame path={isVideo(image) ? previewPath(image) : image.path} className="aspect-[4/3] w-full object-cover" />
+                    {isVideo(image) ? <PlayMark large /> : null}
                   </button>
                 ))}
               </div>
@@ -280,12 +305,22 @@ export function ProductGallery({
                 onPointerUp={endPan}
                 onPointerCancel={endPan}
               >
-                {images.map((image) => (
+                {images.map((image, imageIndex) => (
                   <div
                     key={image.path}
                     className="flex h-full min-w-full shrink-0 basis-full snap-center items-center justify-center overflow-y-auto p-4"
                   >
-                    <PhotoFrame path={image.path} className="pointer-events-none max-h-full max-w-full rounded-[6px] object-contain" />
+                    {isVideo(image) ? (
+                      <GalleryVideo
+                        path={image.path}
+                        poster={previewPath(image)}
+                        active={imageIndex === index && mode === "one"}
+                        frameClass="max-h-full max-w-full object-contain"
+                        playerClass="max-h-full max-w-full bg-foam object-contain"
+                      />
+                    ) : (
+                      <PhotoFrame path={image.path} className="pointer-events-none max-h-full max-w-full rounded-[6px] object-contain" />
+                    )}
                   </div>
                 ))}
               </div>
@@ -300,6 +335,75 @@ export function ProductGallery({
         </div>
       ) : null}
     </div>
+  );
+}
+
+function GalleryVideo({
+  path,
+  poster,
+  active,
+  frameClass,
+  playerClass,
+}: {
+  path: string;
+  poster: string;
+  active: boolean;
+  frameClass: string;
+  playerClass: string;
+}) {
+  const video = useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = useState(false);
+
+  useEffect(() => {
+    if (!active) video.current?.pause();
+  }, [active]);
+
+  if (!playing) {
+    return (
+      <div className="relative">
+        <PhotoFrame path={poster} className={`pointer-events-none ${frameClass}`} />
+        <button
+          type="button"
+          aria-label="Смотреть видео"
+          className="absolute top-1/2 left-1/2 z-[2] flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-deep/80 text-white"
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={() => setPlaying(true)}
+        >
+          <PlayIcon className="ml-0.5 h-7 w-7" />
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <video
+      ref={video}
+      controls
+      autoPlay
+      playsInline
+      preload="metadata"
+      poster={poster ? mediaUrl(poster) : undefined}
+      src={mediaUrl(path)}
+      className={playerClass}
+    />
+  );
+}
+
+function PlayMark({ large = false }: { large?: boolean }) {
+  return (
+    <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+      <span className={`flex items-center justify-center rounded-full bg-deep/80 text-white ${large ? "h-12 w-12" : "h-6 w-6"}`}>
+        <PlayIcon className={large ? "ml-0.5 h-6 w-6" : "ml-px h-3 w-3"} />
+      </span>
+    </span>
+  );
+}
+
+function PlayIcon({ className }: { className: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
+      <path d="M8 5v14l11-7z" />
+    </svg>
   );
 }
 

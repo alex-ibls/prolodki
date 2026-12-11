@@ -12,7 +12,9 @@ import { readOnOrder } from "@/lib/labels";
 import { requireManager, runAction } from "@/lib/guards";
 import { saveNomenclatureKit } from "@/lib/kit";
 import { defsForCategory, readAttributeValues, readLogisticsAndLead } from "@/lib/listings";
+import { readTextArea } from "@/lib/description";
 import { assertLeafCategory, ensureBrandName } from "@/lib/taxonomy";
+import { readReviewVideos } from "@/lib/videos";
 import { importNomenclatureSheet, saveNomenclatureItem, type ImportReport } from "@/lib/nomenclature";
 import { attachNomenclaturePhotos, reorderNomenclaturePhotos } from "@/lib/photos";
 
@@ -70,7 +72,7 @@ export async function createCustomerAction(formData: FormData) {
         phone,
         email: String(formData.get("email") || "").trim(),
         city: String(formData.get("city") || "").trim(),
-        notes: String(formData.get("notes") || "").trim(),
+        notes: readTextArea(String(formData.get("notes") || ""), "Заметка"),
         source: "manual",
       })
       .returning();
@@ -89,7 +91,7 @@ export async function updateCustomerAction(formData: FormData) {
         phone: String(formData.get("phone") || "").trim(),
         email: String(formData.get("email") || "").trim(),
         city: String(formData.get("city") || "").trim(),
-        notes: String(formData.get("notes") || "").trim(),
+        notes: readTextArea(String(formData.get("notes") || ""), "Заметка"),
       })
       .where(eq(customers.id, id));
     redirect(`/admin/crm/customers/${id}?saved=1`);
@@ -142,6 +144,8 @@ export async function saveNomenclatureAction(
       model: String(formData.get("model") || "").trim(),
       year: parsed.year,
       description: String(formData.get("description") || "").trim(),
+      baseEquipment: readTextArea(String(formData.get("baseEquipment") || ""), "Базовая комплектация"),
+      reviewVideos: readReviewVideos(formData),
       priceKopeks: parsed.price,
       compareAtKopeks: parsed.compareAt,
       ...readLogisticsAndLead(formData, parsePriceToKopeks),

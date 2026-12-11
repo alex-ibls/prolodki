@@ -6,8 +6,6 @@ import { listings, nomenclature, nomenclatureImages } from "@/db/schema";
 import { CrumbTitle } from "@/components/breadcrumbs";
 import { NomenclatureForm } from "@/components/nomenclature-form";
 import { secondaryClass } from "@/components/styles";
-import { formatDate } from "@/lib/format";
-import { stockReasonLabel } from "@/lib/labels";
 import { requireManager } from "@/lib/guards";
 import { readQuery } from "@/lib/query";
 
@@ -26,7 +24,6 @@ export default async function NomenclatureItemPage({
     with: {
       attributes: { with: { definition: true } },
       images: { orderBy: asc(nomenclatureImages.sort) },
-      movements: { with: { user: true } },
     },
   });
   if (!item) notFound();
@@ -35,7 +32,6 @@ export default async function NomenclatureItemPage({
     .from(listings)
     .where(eq(listings.nomenclatureId, item.id))
     .limit(1);
-  const movements = [...item.movements].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, 20);
   const saved = one("saved");
   const error = one("error");
   return (
@@ -68,16 +64,6 @@ export default async function NomenclatureItemPage({
         </p>
       ) : null}
       <NomenclatureForm item={item} />
-      <section>
-        <h2 className="text-xl">Журнал остатков</h2>
-        <ul className="mt-3 space-y-2 text-sm">
-          {movements.map((movement) => (
-            <li key={movement.id} className="rounded-2xl bg-white px-4 py-3">
-              {stockReasonLabel[movement.reason]} · {movement.delta > 0 ? `+${movement.delta}` : movement.delta} · {movement.note} · {movement.user?.name} · {formatDate(movement.createdAt)}
-            </li>
-          ))}
-        </ul>
-      </section>
     </main>
   );
 }
