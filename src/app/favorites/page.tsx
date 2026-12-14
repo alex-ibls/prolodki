@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { toggleFavoriteAction } from "@/actions/activity";
-import { coverPath, PhotoFrame } from "@/components/photo-frame";
+import { PhotoFrame } from "@/components/photo-frame";
+import { coverPath } from "@/lib/cover";
 import { pageFrame, secondaryClass } from "@/components/styles";
 import { favoriteListings } from "@/lib/activity";
 import { formatOffer } from "@/lib/format";

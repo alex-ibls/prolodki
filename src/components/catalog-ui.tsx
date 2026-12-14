@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { CompareButton } from "@/components/compare-ui";
 import { FavoriteButton } from "@/components/product-actions";
-import { coverPath, PhotoFrame } from "@/components/photo-frame";
+import { PhotoFrame } from "@/components/photo-frame";
+import { coverPath } from "@/lib/cover";
 import { actionClass } from "@/components/styles";
 import { SpecIcon } from "@/components/spec-icon";
 import { formatOffer, formatPhone, formatRub } from "@/lib/format";

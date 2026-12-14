@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { checkoutAction, updateCartAction } from "@/actions/store";
 import { ErrorNote } from "@/components/catalog-ui";
-import { coverPath, PhotoFrame } from "@/components/photo-frame";
+import { PhotoFrame } from "@/components/photo-frame";
+import { coverPath } from "@/lib/cover";
 import { actionClass, inputClass, pageFrame, panelClass, secondaryClass } from "@/components/styles";
 import { getCartView } from "@/lib/cart";
 import { deliveryTerm, formatRub } from "@/lib/format";

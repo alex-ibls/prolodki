@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { mediaUrl, PhotoFrame } from "@/components/photo-frame";
+import { PhotoFrame } from "@/components/photo-frame";
+import { mediaUrl } from "@/lib/cover";
 
 type Slide = { path: string; kind?: string | null; posterPath?: string | null };
 

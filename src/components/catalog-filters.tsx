@@ -343,9 +343,8 @@ function RangeField({
   format: (value: number) => string;
   onChange: (value: { from: number; to: number }) => void;
 }) {
-  const span = Math.max(max - min, step);
-  const left = ((value.from - min) / span) * 100;
-  const right = ((value.to - min) / span) * 100;
+  const fromRatio = rangeRatio(value.from, min, max, step);
+  const toRatio = rangeRatio(value.to, min, max, step);
   const caption = unit ? `${format(value.from)} – ${format(value.to)} ${unit}` : `${format(value.from)} – ${format(value.to)}`;
   return (
     <fieldset className="grid min-w-0 gap-2">
@@ -353,7 +352,13 @@ function RangeField({
       <p className="text-xs text-muted">{caption}</p>
       <div className="relative mx-2 h-6 min-w-0">
         <div className="absolute top-1/2 right-0 left-0 h-1 -translate-y-1/2 bg-line" />
-        <div className="absolute top-1/2 h-1 -translate-y-1/2 bg-moss" style={{ left: `${left}%`, width: `${Math.max(right - left, 0)}%` }} />
+        <div
+          className="absolute top-1/2 h-1 -translate-y-1/2 bg-moss"
+          style={{
+            left: `calc(8px + ${fromRatio} * (100% - 16px))`,
+            width: `calc(${Math.max(toRatio - fromRatio, 0)} * (100% - 16px))`,
+          }}
+        />
         <RangeInput
           label={`${label}, от`}
           min={min}
@@ -444,6 +449,13 @@ function put(params: URLSearchParams, key: string, value: string) {
 function snap(value: number, min: number, step: number) {
   const steps = Math.round((value - min) / step);
   return Number((min + steps * step).toFixed(4));
+}
+
+function rangeRatio(value: number, min: number, max: number, step: number) {
+  const span = Math.max(max - min, step);
+  const nearest = snap(value, min, step);
+  const aligned = nearest >= min && nearest <= max ? nearest : Number((min + Math.max(0, Math.floor((max - min) / step + 1e-8)) * step).toFixed(4));
+  return Math.min(1, Math.max(0, (aligned - min) / span));
 }
 
 function choiceLabel(option: string, unit: string) {
