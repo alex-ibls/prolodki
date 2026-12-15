@@ -159,10 +159,12 @@ export function ProductCard({ item, layout = "grid" }: { item: CardData; layout?
       </div>
       <div className={`flex min-w-0 flex-1 flex-col ${list ? "p-3" : ""}`}>
         <div className={list ? "" : "px-3 pt-3"}>
-          <p className="text-xl font-extrabold leading-none tracking-tight text-deep">{formatOffer(item.priceKopeks)}</p>
-          {item.compareAtKopeks && item.compareAtKopeks > item.priceKopeks ? (
-            <p className="mt-1 text-xs text-muted line-through">{formatRub(item.compareAtKopeks)}</p>
-          ) : null}
+          <p className="flex flex-wrap items-baseline gap-x-2">
+            <span className="text-xl font-extrabold leading-none tracking-tight text-deep">{formatOffer(item.priceKopeks)}</span>
+            {item.compareAtKopeks && item.compareAtKopeks > item.priceKopeks ? (
+              <span className="text-xs text-muted line-through">{formatRub(item.compareAtKopeks)}</span>
+            ) : null}
+          </p>
           <Link href={`/product/${item.slug}`} className="mt-2 line-clamp-2 text-sm font-semibold leading-5 text-deep hover:text-navy">
             {item.title}
           </Link>
@@ -193,10 +195,10 @@ export function ProductCard({ item, layout = "grid" }: { item: CardData; layout?
             {buy}
           </div>
         ) : (
-          <>
+          <div className="mt-auto">
             {buy ? <div className="px-3 pt-3">{buy}</div> : null}
             {category}
-          </>
+          </div>
         )}
       </div>
     </article>
