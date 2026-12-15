@@ -1,12 +1,12 @@
 import { site } from "@/lib/site";
 
-const deep = "#323746";
-const moss = "#2e69ff";
-const navy = "#3c96d8";
-const paper = "#ebf1f5";
-const ink = "#464646";
-const line = "#d5dee6";
-const muted = "#7b8794";
+const deep = "#111827";
+const moss = "#2f6bff";
+const navy = "#2f6bff";
+const paper = "#f4f7fb";
+const ink = "#1f2937";
+const line = "#e5eaf2";
+const muted = "#6b7280";
 
 export function escapeHtml(value: string) {
   return value

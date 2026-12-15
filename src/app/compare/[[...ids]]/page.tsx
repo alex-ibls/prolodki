@@ -17,7 +17,7 @@ export default async function ComparePage({ params }: { params: Promise<{ ids?: 
   const ids = items.map((item) => item.id);
   const rows = characteristicRows(items);
   return (
-    <main className={`${pageFrame} max-w-6xl`}>
+    <main className={`${pageFrame}`}>
       <CrumbTitle label="Сравнение" />
       <h1 className="font-display text-xl font-extrabold tracking-tight text-deep md:text-2xl">{title}</h1>
       {pathIds.length > 0 ? <CompareSync pathIds={pathIds} ids={ids} /> : null}

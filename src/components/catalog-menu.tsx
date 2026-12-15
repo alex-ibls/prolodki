@@ -70,21 +70,23 @@ export function CatalogMenu({ items }: { items: CatalogMenuEntry[] }) {
       <button
         ref={buttonRef}
         type="button"
-        className="catalog-addon inline-flex h-10 shrink-0 items-center gap-2 bg-moss px-3 text-sm font-semibold text-white hover:bg-moss-hover"
-        style={{ borderRadius: "6px 0 0 6px" }}
+        className="btn inline-flex h-11 w-11 shrink-0 items-center justify-center bg-navy text-sm font-semibold text-white hover:bg-navy-hover lg:w-auto lg:gap-2 lg:px-4"
         aria-label="Каталог"
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-controls="catalog-menu"
         onClick={() => setOpen((value) => !value)}
       >
-        <GridIcon />
-        <span>Каталог</span>
+        <BarsIcon />
+        <span className="hidden lg:inline">Каталог</span>
+        <span className="hidden lg:inline-flex">
+          <ChevronDown />
+        </span>
       </button>
       {mounted && open
         ? createPortal(
             <div
-              className={sheet ? "fixed inset-x-0 z-30" : "fixed inset-x-0 z-30 mx-auto w-full max-w-6xl px-3 sm:px-4"}
+              className={sheet ? "fixed inset-x-0 z-30" : "fixed inset-x-0 z-30 mx-auto w-full max-w-7xl px-3 sm:px-4"}
               style={sheet ? { top, bottom: "calc(3.5rem + env(safe-area-inset-bottom))" } : { top }}
             >
               <div
@@ -169,13 +171,18 @@ function CatalogTiles({
   );
 }
 
-function GridIcon() {
+function BarsIcon() {
   return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden>
-      <rect x="3" y="3" width="7.5" height="7.5" rx="1.2" />
-      <rect x="13.5" y="3" width="7.5" height="7.5" rx="1.2" />
-      <rect x="3" y="13.5" width="7.5" height="7.5" rx="1.2" />
-      <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.2" />
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+      <path d="M4 7h16M4 12h16M4 17h16" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function ChevronDown() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden>
+      <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

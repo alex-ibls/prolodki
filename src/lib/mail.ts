@@ -2,6 +2,7 @@ import nodemailer, { type Transporter } from "nodemailer";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { outboundEmails } from "@/db/schema";
+import { callbackLetter } from "@/emails/callback";
 import { confirmEmailLetter } from "@/emails/confirm-email";
 import { resetPasswordLetter } from "@/emails/reset-password";
 import { site } from "@/lib/site";
@@ -39,13 +40,16 @@ function smtpTransport(config: SmtpConfig) {
       port: config.port,
       secure: config.secure,
       auth: { user: config.user, pass: config.pass },
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 20_000,
     });
     transportKey = key;
   }
   return transport;
 }
 
-async function deliver(input: { userId: string; kind: string; to: string; subject: string; text: string; html: string }) {
+async function deliver(input: { userId: string | null; kind: string; to: string; subject: string; text: string; html: string }) {
   const [row] = await db
     .insert(outboundEmails)
     .values({
@@ -94,6 +98,18 @@ export async function sendConfirmEmail(user: { id: string; email: string; name: 
     userId: user.id,
     kind: "confirm_email",
     to: user.email,
+    subject: letter.subject,
+    text: letter.text,
+    html: letter.html,
+  });
+}
+
+export async function sendCallbackEmail(input: { name: string; phone: string; comment: string }) {
+  const letter = callbackLetter(input);
+  return deliver({
+    userId: null,
+    kind: "callback",
+    to: site.email,
     subject: letter.subject,
     text: letter.text,
     html: letter.html,

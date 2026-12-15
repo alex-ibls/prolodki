@@ -51,14 +51,14 @@ export function BreadcrumbNav({ crumbs, embedded = false }: { crumbs: Crumb[]; e
   return (
     <nav
       aria-label="Хлебные крошки"
-      className={embedded ? "text-sm" : "mx-auto w-full max-w-6xl px-3 pb-4 pt-4 text-xs sm:px-4 sm:pb-4 sm:pt-6 sm:text-sm"}
+      className={embedded ? "text-sm" : "mx-auto w-full max-w-7xl px-3 pb-3 pt-3 text-xs sm:px-4 sm:pb-4 sm:pt-4 sm:text-sm"}
     >
       <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-muted">
         {crumbs.map((crumb, index) => {
           const current = index === crumbs.length - 1;
           return (
             <li key={`${crumb.href}-${index}`} className="flex min-w-0 items-center gap-1.5">
-              {index > 0 ? <span aria-hidden="true">/</span> : null}
+              {index > 0 ? <span aria-hidden="true">›</span> : null}
               {current ? (
                 <span aria-current="page" className="truncate text-ink">
                   {crumb.label}

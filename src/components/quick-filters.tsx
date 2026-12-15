@@ -2,14 +2,17 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { InfiniteProducts } from "@/components/infinite-products";
+import type { CardData } from "@/components/catalog-ui";
 import { catalogHref } from "@/lib/sef";
 
 export function priceSortChoices(search: string, paths: Record<string, string>) {
   const params = new URLSearchParams(search);
   const price = params.get("price") || legacyPrice(params.get("sort"));
   return [
-    { id: "asc", label: "Дешевле", on: price === "asc", href: href(search, { price: price === "asc" ? null : "asc" }, paths) },
-    { id: "desc", label: "Дороже", on: price === "desc", href: href(search, { price: price === "desc" ? null : "desc" }, paths) },
+    { id: "default", label: "По умолчанию", on: !price, href: href(search, { price: null }, paths) },
+    { id: "asc", label: "Дешевле", on: price === "asc", href: href(search, { price: "asc" }, paths) },
+    { id: "desc", label: "Дороже", on: price === "desc", href: href(search, { price: "desc" }, paths) },
   ];
 }
 
@@ -20,15 +23,17 @@ export function SortMenu({
   paths,
   align = "left",
   suspended = false,
+  variant = "icon",
 }: {
   search: string;
   paths: Record<string, string>;
   align?: "left" | "right";
   suspended?: boolean;
+  variant?: "icon" | "label";
 }) {
   const [open, setOpen] = useState(false);
   const sorts = priceSortChoices(search, paths);
-  const sortOn = sorts.some((item) => item.on);
+  const current = sorts.find((item) => item.on)?.label ?? "По умолчанию";
 
   useEffect(() => {
     if (suspended) setOpen(false);
@@ -38,13 +43,25 @@ export function SortMenu({
     <div className="relative">
       <button
         type="button"
-        className={`${iconButton} ${sortOn ? "border-navy text-navy" : ""}`}
+        className={
+          variant === "label"
+            ? "inline-flex h-10 items-center gap-1.5 bg-transparent px-1 text-sm text-ink"
+            : `${iconButton} ${sorts.some((item) => item.on && item.id !== "default") ? "border-navy text-navy" : ""}`
+        }
         aria-label="Сортировка"
         aria-expanded={open}
         aria-haspopup="menu"
         onClick={() => setOpen((value) => !value)}
       >
-        <SortIcon />
+        {variant === "label" ? (
+          <>
+            <span className="text-muted">Сортировать:</span>
+            <span className="font-semibold text-deep">{current}</span>
+            <Chevron />
+          </>
+        ) : (
+          <SortIcon />
+        )}
       </button>
       {open ? (
         <>
@@ -72,11 +89,95 @@ export function SortMenu({
   );
 }
 
-export function QuickFilters({ search, paths }: { search: string; paths: Record<string, string> }) {
+export function QuickFilters({
+  search,
+  paths,
+  view = "grid",
+  onView,
+}: {
+  search: string;
+  paths: Record<string, string>;
+  view?: "grid" | "list";
+  onView?: (view: "grid" | "list") => void;
+}) {
   return (
-    <div className="mb-3 hidden md:flex">
-      <SortMenu search={search} paths={paths} />
+    <div className="mb-4 hidden items-center justify-between gap-3 md:flex">
+      <SortMenu search={search} paths={paths} variant="label" />
+      <div className="flex items-center gap-3 text-sm text-muted">
+        <span>
+          На странице: <span className="font-semibold text-deep">12</span>
+        </span>
+        {onView ? (
+          <span className="inline-flex overflow-hidden rounded-lg border border-line bg-white">
+            <button
+              type="button"
+              aria-label="Плитка"
+              aria-pressed={view === "grid"}
+              className={`flex h-9 w-9 items-center justify-center ${view === "grid" ? "bg-navy text-white" : "text-muted"}`}
+              onClick={() => onView("grid")}
+            >
+              <GridMark />
+            </button>
+            <button
+              type="button"
+              aria-label="Список"
+              aria-pressed={view === "list"}
+              className={`flex h-9 w-9 items-center justify-center ${view === "list" ? "bg-navy text-white" : "text-muted"}`}
+              onClick={() => onView("list")}
+            >
+              <ListMark />
+            </button>
+          </span>
+        ) : null}
+      </div>
     </div>
+  );
+}
+
+export function CatalogBoard({
+  search,
+  paths,
+  initialItems,
+  pages,
+}: {
+  search: string;
+  paths: Record<string, string>;
+  initialItems: CardData[];
+  pages: number;
+}) {
+  const [view, setView] = useState<"grid" | "list">("grid");
+  return (
+    <>
+      <QuickFilters search={search} paths={paths} view={view} onView={setView} />
+      <InfiniteProducts initialItems={initialItems} pages={pages} search={search} layout={view} />
+    </>
+  );
+}
+
+function GridMark() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden>
+      <rect x="4" y="4" width="6.5" height="6.5" rx="1" />
+      <rect x="13.5" y="4" width="6.5" height="6.5" rx="1" />
+      <rect x="4" y="13.5" width="6.5" height="6.5" rx="1" />
+      <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1" />
+    </svg>
+  );
+}
+
+function ListMark() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+      <path d="M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function Chevron() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4 text-muted" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+      <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
 

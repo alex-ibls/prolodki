@@ -33,12 +33,11 @@ export function CatalogSearch({ paths }: { paths: Record<string, string> }) {
         name="q"
         value={draft}
         aria-label="Поиск"
-        placeholder="Название, бренд, модель"
-        className="field catalog-search h-10 w-full border border-l-0 border-line bg-foam pr-10 pl-4 text-sm text-ink outline-none placeholder:text-muted focus:border-navy"
-        style={{ borderRadius: "0 6px 6px 0" }}
+        placeholder="Поиск по каталогу..."
+        className="field pill catalog-search h-11 w-full border border-line bg-[#f4f7fb] pr-10 pl-4 text-sm text-ink outline-none placeholder:text-muted focus:border-navy"
         onChange={(event) => setDraft(event.target.value)}
       />
-      <button type="submit" aria-label="Найти" className="absolute top-0 right-0 flex h-10 w-10 items-center justify-center text-moss">
+      <button type="submit" aria-label="Найти" className="absolute top-0 right-0 flex h-11 w-11 items-center justify-center text-navy">
         <SearchIcon />
       </button>
     </form>

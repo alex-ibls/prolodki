@@ -22,7 +22,7 @@ export default async function GuestOrderPage({
   const order = await getOrderBundle(id);
   if (!order || !token || order.buyerId || order.guestToken !== token) notFound();
   return (
-    <main className={`${pageFrame} max-w-6xl`}>
+    <main className={`${pageFrame}`}>
       <ErrorNote message={one("error")} />
       <OrderView order={order} user={null} isBuyer back={`/orders/${order.id}`} />
     </main>

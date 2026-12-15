@@ -12,7 +12,7 @@ export default async function ForgotPasswordPage({
 }) {
   const { one } = await readQuery(searchParams);
   return (
-    <main className={`${pageFrame} max-w-6xl`}>
+    <main className={`${pageFrame}`}>
       <div className="mx-auto w-full max-w-md">
         <h1 className="text-3xl">Восстановление пароля</h1>
         <p className="mt-3 text-sm text-muted">

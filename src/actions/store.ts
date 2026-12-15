@@ -1,11 +1,11 @@
 "use server";
 
 import { hash } from "bcryptjs";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, gt, ilike, isNotNull } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { signIn, signOut } from "@/auth";
 import { db } from "@/db";
-import { cartItems, customers, users } from "@/db/schema";
+import { cartItems, customers, outboundEmails, users } from "@/db/schema";
 import { claimGuestSession, recordListingEvent } from "@/lib/activity";
 import {
   type AuthFormState,
@@ -23,7 +23,8 @@ import { DomainError, isNextNavigation } from "@/lib/errors";
 import { readGuestToken } from "@/lib/guest";
 import { runAction } from "@/lib/guards";
 import { saveSellerListing } from "@/lib/listings";
-import { sendConfirmEmail, sendPasswordResetEmail } from "@/lib/mail";
+import { sendCallbackEmail, sendConfirmEmail, sendPasswordResetEmail } from "@/lib/mail";
+import { site } from "@/lib/site";
 import { createPasswordResetToken, digestToken, findResetUser } from "@/lib/password-reset";
 import { cancelGuestOrder, cancelOrder, orderStatusValues, placeOrder, transitionLine, type OrderStatus } from "@/lib/orders";
 import { getCurrentUser } from "@/lib/session";
@@ -52,6 +53,44 @@ export async function loginAction(_prev: AuthFormState, formData: FormData): Pro
     return { error: "Неверный email или пароль" };
   }
   return null;
+}
+
+export type CallbackState = { error: string; ok?: boolean } | null;
+
+export async function requestCallbackAction(_prev: CallbackState, formData: FormData): Promise<CallbackState> {
+  if (String(formData.get("website") || "").trim()) return { error: "", ok: true };
+  const name = String(formData.get("name") || "").trim().replace(/\s+/g, " ");
+  const phone = String(formData.get("phone") || "").trim();
+  const digits = phone.replace(/\D/g, "");
+  if (name.length < 2 || name.length > 80) return { error: "Укажите имя" };
+  if (digits.length < 10 || digits.length > 15) return { error: "Укажите телефон" };
+  if (formData.get("consent") !== "yes") return { error: "Подтвердите согласие на обработку персональных данных" };
+  let comment = "";
+  try {
+    comment = readTextArea(String(formData.get("comment") || ""), "Комментарий");
+  } catch (error) {
+    return { error: error instanceof DomainError ? error.message : "Проверьте комментарий" };
+  }
+
+  const since = new Date(Date.now() - 10 * 60 * 1000);
+  const recent = await db
+    .select({ id: outboundEmails.id })
+    .from(outboundEmails)
+    .where(
+      and(
+        eq(outboundEmails.kind, "callback"),
+        gt(outboundEmails.createdAt, since),
+        isNotNull(outboundEmails.sentAt),
+        ilike(outboundEmails.bodyText, `%${digits}%`),
+      ),
+    )
+    .orderBy(desc(outboundEmails.createdAt))
+    .limit(1);
+  if (recent.length > 0) return { error: "Заявка с этим телефоном уже отправлена. Подождите немного и попробуйте снова." };
+
+  const delivery = await sendCallbackEmail({ name, phone, comment });
+  if (!delivery.sent) return { error: `Не удалось отправить заявку. Позвоните: ${site.phone}` };
+  return { error: "", ok: true };
 }
 
 export async function requestPasswordResetAction(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {

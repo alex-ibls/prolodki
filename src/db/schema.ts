@@ -487,9 +487,7 @@ export const viewHistory = pgTable(
 
 export const outboundEmails = pgTable("outbound_emails", {
   id: uuid("id").defaultRandom().primaryKey(),
-  userId: uuid("user_id")
-    .notNull()
-    .references(() => users.id),
+  userId: uuid("user_id").references(() => users.id),
   kind: text("kind").notNull(),
   toAddress: text("to_address").notNull(),
   subject: text("subject").notNull(),

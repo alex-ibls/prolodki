@@ -3,7 +3,7 @@ import { bulkNomenclatureAction } from "@/actions/admin-bulk";
 import { AdminTable } from "@/components/admin-table";
 import { buttonClass, secondaryClass } from "@/components/styles";
 import { adminHref, adminPageSize } from "@/lib/admin-list";
-import { listNomenclature, nomenclatureColumns } from "@/lib/admin-records";
+import { listNomenclature, nomenclatureColumns, nomenclatureSummary } from "@/lib/admin-records";
 import { allCategories } from "@/lib/catalog";
 import { requireManager } from "@/lib/guards";
 import { readQuery } from "@/lib/query";
@@ -19,11 +19,17 @@ export default async function NomenclaturePage({
 }) {
   await requireManager();
   const { one } = await readQuery(searchParams);
-  const [list, categories] = await Promise.all([listNomenclature(one), allCategories()]);
+  const [list, categories, stock] = await Promise.all([listNomenclature(one), allCategories(), nomenclatureSummary()]);
   return (
     <main>
       <AdminTable
         title="Номенклатура"
+        lead="Управляйте товарами, ценами и остатками"
+        summary={[
+          { label: "Все товары", count: stock.total },
+          { label: "В наличии", count: stock.inStock, dot: "green" },
+          { label: "Нет в наличии", count: stock.outStock, dot: "red" },
+        ]}
         basePath="/admin/nomenclature"
         exportHref={adminHref("/admin/export", {
           entity: "nomenclature",
@@ -110,15 +116,26 @@ export default async function NomenclaturePage({
         toolbar={
           <>
             <Link href="/admin/nomenclature/import" className={secondaryClass}>
-              Загрузка Excel
+              <CloudIcon />
+              Загрузить Excel
             </Link>
             <Link href="/admin/nomenclature/new" className={buttonClass}>
-              Новая позиция
+              Добавить товар
+              <span aria-hidden className="text-base leading-none">+</span>
             </Link>
           </>
         }
       />
       {one("saved") === "card" ? <SaveToast message="Карточка сохранена" /> : null}
     </main>
+  );
+}
+
+function CloudIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden>
+      <path d="M7 18h10a4 4 0 0 0 .4-8 5.5 5.5 0 0 0-10.6 1.6A3.5 3.5 0 0 0 7 18z" strokeLinejoin="round" />
+      <path d="M12 11v6M9.5 13.5 12 11l2.5 2.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }

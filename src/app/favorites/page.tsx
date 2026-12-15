@@ -13,7 +13,7 @@ export default async function FavoritesPage() {
   const user = await getCurrentUser();
   const items = await favoriteListings();
   return (
-    <main className={`${pageFrame} max-w-6xl`}>
+    <main className={`${pageFrame}`}>
       <h1 className="font-display text-xl font-extrabold tracking-tight text-deep md:text-2xl">Избранное</h1>
       {user ? <p className="mt-2 text-sm text-muted">Список хранится в аккаунте.</p> : null}
       {items.length === 0 ? <p className="mt-6 text-muted">Пока пусто.</p> : null}

@@ -11,7 +11,7 @@ export default async function RegisterPage({
 }) {
   const { one } = await readQuery(searchParams);
   return (
-    <main className={`${pageFrame} max-w-6xl`}>
+    <main className={`${pageFrame}`}>
       <div className="max-w-md">
         <h1 className="text-3xl">Регистрация</h1>
         <RegisterForm initialError={one("error")} captchaSeed={crypto.randomUUID()} />

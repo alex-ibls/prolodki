@@ -1,27 +1,27 @@
 @import "tailwindcss";
 
 :root {
-  --paper: #ebf1f5;
-  --ink: #464646;
-  --navy: #3c96d8;
-  --deep: #323746;
-  --copper: #3c96d8;
-  --line: #d5dee6;
+  --paper: #f4f7fb;
+  --ink: #1f2937;
+  --navy: #2f6bff;
+  --deep: #111827;
+  --copper: #2f6bff;
+  --line: #e5eaf2;
   --card: #ffffff;
-  --foam: #e7eef3;
-  --moss: #2e69ff;
-  --moss-hover: #2458e6;
-  --navy-hover: #2f86c6;
-  --muted: #7b8794;
-  --radius-xs: 6px;
-  --radius-sm: 6px;
-  --radius-md: 6px;
-  --radius-lg: 6px;
-  --radius-xl: 6px;
-  --radius-2xl: 6px;
-  --radius-3xl: 6px;
-  --radius-4xl: 6px;
-  --radius: 6px;
+  --foam: #eef3f8;
+  --moss: #2f6bff;
+  --moss-hover: #2458e8;
+  --navy-hover: #2458e8;
+  --muted: #6b7280;
+  --radius-xs: 8px;
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --radius-xl: 16px;
+  --radius-2xl: 18px;
+  --radius-3xl: 22px;
+  --radius-4xl: 28px;
+  --radius: 12px;
 }
 
 @theme inline {
@@ -39,15 +39,15 @@
   --color-muted: var(--muted);
   --font-sans: var(--font-inter);
   --font-display: var(--font-inter);
-  --radius-xs: 6px;
-  --radius-sm: 6px;
-  --radius-md: 6px;
-  --radius-lg: 6px;
-  --radius-xl: 6px;
-  --radius-2xl: 6px;
-  --radius-3xl: 6px;
-  --radius-4xl: 6px;
-  --radius: 6px;
+  --radius-xs: 8px;
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --radius-xl: 16px;
+  --radius-2xl: 18px;
+  --radius-3xl: 22px;
+  --radius-4xl: 28px;
+  --radius: 12px;
 }
 
 .place-map [class*="map-copyrights-promo"],
@@ -58,21 +58,30 @@
 }
 
 .tag,
-.btn,
 select.field,
-input.field,
 textarea.field,
 div.field {
-  border-radius: 6px;
+  border-radius: 12px;
 }
 
-/* Joined search control: catalog addon on the left, field on the right. */
-button.catalog-addon {
-  border-radius: 6px 0 0 6px;
+.btn {
+  border-radius: 999px;
 }
 
-input.field.catalog-search {
-  border-radius: 0 6px 6px 0;
+input.field {
+  border-radius: 12px;
+}
+
+input.field.pill {
+  border-radius: 999px;
+}
+
+body.store-canvas {
+  background-color: #f3f6fb;
+  background-image:
+    linear-gradient(122deg, transparent 0 6%, rgba(47, 107, 255, 0.16) 6% 9.2%, transparent 9.2% 14%, rgba(47, 107, 255, 0.08) 14% 16.2%, transparent 16.2% 62%, rgba(47, 107, 255, 0.09) 62% 65%, transparent 65% 76%, rgba(47, 107, 255, 0.18) 76% 80.5%, transparent 80.5%),
+    linear-gradient(#f3f6fb, #f3f6fb);
+  background-attachment: fixed;
 }
 
 input.field.catalog-search::-webkit-search-decoration,
@@ -85,13 +94,13 @@ html {
 }
 
 body {
-  background: var(--paper);
+  background-color: var(--paper);
   color: var(--ink);
   font-family: var(--font-inter), sans-serif;
 }
 
 ::selection {
-  background-color: #d6ebf8;
+  background-color: #dbe6ff;
   color: var(--deep);
 }
 

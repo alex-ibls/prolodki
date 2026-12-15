@@ -8,6 +8,8 @@ const labels: Record<string, string> = {
   checkout: "Оформление",
   privacy: "Политика конфиденциальности",
   requisites: "Реквизиты",
+  service: "Сервисный центр",
+  tuning: "Тюнинг студия",
   favorites: "Избранное",
   history: "История",
   login: "Вход",

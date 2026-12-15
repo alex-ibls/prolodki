@@ -8,11 +8,11 @@ import { allBrands } from "@/lib/taxonomy";
 import { site } from "@/lib/site";
 import "./globals.css";
 
-const sans = Inter_Tight({ subsets: ["cyrillic", "latin"], variable: "--font-inter" });
+const sans = Inter_Tight({ subsets: ["cyrillic", "latin"], style: ["normal", "italic"], variable: "--font-inter" });
 
 export const viewport: Viewport = {
   colorScheme: "light",
-  themeColor: "#ebf1f5",
+  themeColor: "#f4f7fb",
 };
 
 export const metadata: Metadata = {

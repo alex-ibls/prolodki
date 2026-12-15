@@ -15,7 +15,7 @@ export default async function HistoryPage() {
   const cards = items.map((item) => listingCard(item, paths));
   const saved = await savedListingIds(cards.flatMap((item) => (item.id ? [item.id] : [])));
   return (
-    <main className={`${pageFrame} max-w-6xl`}>
+    <main className={`${pageFrame}`}>
       <h1 className="font-display text-xl font-extrabold tracking-tight text-deep md:text-2xl">История просмотров</h1>
       {user ? <p className="mt-2 text-sm text-muted">Список хранится в аккаунте.</p> : null}
       {items.length === 0 ? (

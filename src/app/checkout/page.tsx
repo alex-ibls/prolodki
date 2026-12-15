@@ -42,7 +42,7 @@ export default async function CheckoutPage({
   const orderable = priced.filter((item) => item.listing.source !== "individual");
   const total = orderable.reduce((sum, item) => sum + item.unit * item.qty, 0);
   return (
-    <main className={`${pageFrame} max-w-6xl`}>
+    <main className={`${pageFrame}`}>
       <h1 className="text-3xl">Оформление</h1>
       {user ? null : (
         <p className="mt-2 text-sm">

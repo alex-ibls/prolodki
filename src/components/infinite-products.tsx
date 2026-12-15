@@ -8,10 +8,12 @@ export function InfiniteProducts({
   initialItems,
   pages,
   search,
+  layout = "grid",
 }: {
   initialItems: CardData[];
   pages: number;
   search: string;
+  layout?: "grid" | "list";
 }) {
   const [items, setItems] = useState(initialItems);
   const [page, setPage] = useState(1);
@@ -58,7 +60,7 @@ export function InfiniteProducts({
 
   return (
     <>
-      <ProductGrid items={items} />
+      <ProductGrid items={items} layout={layout} />
       {page < pages ? (
         <div ref={sentinel} className="flex justify-center py-6">
           {error ? (

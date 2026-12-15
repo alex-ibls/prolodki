@@ -24,7 +24,7 @@ export default async function GuestOrdersPage() {
       })
     : [];
   return (
-    <main className={`${pageFrame} max-w-6xl`}>
+    <main className={`${pageFrame}`}>
       <h1 className="text-3xl">Заказы</h1>
       <p className="mt-2 text-sm text-muted">Заказы этого браузера.</p>
       {rows.length === 0 ? <p className="mt-6 text-muted">Заказов пока нет.</p> : null}

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode, type TransitionEvent } from "react";
 import { PhotoFrame } from "@/components/photo-frame";
+import { actionClass } from "@/components/styles";
 
 export type BannerView = {
   id: number;
@@ -129,7 +130,7 @@ function BannerSlider({ slides, paired, wide }: { slides: BannerView[]; paired: 
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
-      <div className={`relative overflow-hidden bg-deep ${wide ? "" : "rounded-md"} ${aspect}`}>
+      <div className={`relative overflow-hidden rounded-3xl bg-[#0c1828] shadow-sm ${aspect}`}>
         <div
           className="flex h-full w-full"
           style={{
@@ -141,6 +142,7 @@ function BannerSlider({ slides, paired, wide }: { slides: BannerView[]; paired: 
           {extended.map((banner, itemIndex) => (
             <div key={`${banner.id}-${itemIndex}`} className="relative h-full shrink-0 grow-0 basis-full" aria-hidden={itemIndex !== pos} inert={itemIndex !== pos}>
               <BannerPicture banner={banner} />
+              <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-r from-black/60 from-0% via-black/25 via-42% to-transparent to-70%" />
               <BannerCopy banner={banner} wide={wide} />
             </div>
           ))}
@@ -154,19 +156,17 @@ function BannerSlider({ slides, paired, wide }: { slides: BannerView[]; paired: 
           <SliderButton label="Следующий баннер" className="right-3" onClick={() => step(1)}>
             <Chevron direction="right" />
           </SliderButton>
-          <div className="absolute inset-x-0 bottom-3 z-20 flex justify-center">
-            <div className="flex gap-1.5 rounded-full bg-deep/55 px-2 py-1.5">
-              {slides.map((item, itemIndex) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-label={`Слайд ${itemIndex + 1}`}
-                  aria-current={itemIndex === current ? "true" : undefined}
-                  className={`h-2 w-2 rounded-full ${itemIndex === current ? "bg-white" : "bg-white/45"}`}
-                  onClick={() => show(itemIndex)}
-                />
-              ))}
-            </div>
+          <div className="absolute inset-x-0 bottom-3.5 z-20 flex justify-center gap-1.5">
+            {slides.map((item, itemIndex) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-label={`Слайд ${itemIndex + 1}`}
+                aria-current={itemIndex === current ? "true" : undefined}
+                className={`h-2 w-2 rounded-full ${itemIndex === current ? "bg-white" : "bg-white/40"}`}
+                onClick={() => show(itemIndex)}
+              />
+            ))}
           </div>
         </>
       ) : null}
@@ -175,7 +175,9 @@ function BannerSlider({ slides, paired, wide }: { slides: BannerView[]; paired: 
 }
 
 function BannerPicture({ banner }: { banner: BannerView }) {
-  const image = <PhotoFrame path={banner.image} alt={banner.title || "Баннер"} className="block h-full w-full object-cover" />;
+  const image = (
+    <PhotoFrame path={banner.image} alt={bannerAlt(banner.title)} className="block h-full w-full object-cover object-center" />
+  );
   if (!banner.href) return image;
   return (
     <BannerLink href={banner.href} className="block h-full">
@@ -186,10 +188,11 @@ function BannerPicture({ banner }: { banner: BannerView }) {
 
 function BannerFrame({ banner, className }: { banner: BannerView; className: string }) {
   const image = (
-    <PhotoFrame path={banner.image} alt={banner.title || "Баннер"} className="block h-full w-full object-cover" />
+    <PhotoFrame path={banner.image} alt={bannerAlt(banner.title)} className="block h-full w-full object-cover" />
   );
   return (
-    <div className={`relative overflow-hidden rounded-md bg-deep ${className}`}>
+    <div className={`relative overflow-hidden rounded-3xl bg-[#102033] shadow-sm ${className}`}>
+      <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-r from-black/55 from-0% via-black/25 via-42% to-transparent to-68%" />
       <div className="absolute inset-0">
         {banner.href ? (
           <BannerLink href={banner.href} className="block h-full">
@@ -206,22 +209,61 @@ function BannerFrame({ banner, className }: { banner: BannerView; className: str
 
 function BannerCopy({ banner, compact, wide }: { banner: BannerView; compact?: boolean; wide?: boolean }) {
   if (!banner.title && !banner.lead) return null;
+  const accent = compact ? null : titleAccent(banner.title);
   const panel = (
-    <div className={`rounded-md bg-white/85 shadow-sm backdrop-blur-sm ${compact ? "max-w-[14rem] px-2.5 py-1.5" : "max-w-[16rem] px-3 py-2 sm:max-w-sm sm:px-4 sm:py-3"}`}>
+    <div className={compact ? "pointer-events-auto max-w-[13rem] text-white" : "pointer-events-auto text-white"}>
       {banner.title ? (
-        <p className={`font-semibold leading-tight tracking-tight text-deep ${compact ? "text-sm" : "text-lg sm:text-2xl"}`}>{banner.title}</p>
+        accent ? (
+          <p className="leading-[0.92] tracking-tight">
+            <span className="block text-[1.65rem] font-extrabold whitespace-nowrap text-white sm:text-[2rem]">{accent.plain}</span>
+            <span className="mt-0.5 block origin-left -skew-x-6 text-[2.15rem] font-extrabold whitespace-nowrap text-navy italic sm:text-5xl">{accent.accent}</span>
+          </p>
+        ) : (
+          <p className={`font-extrabold leading-[1.05] tracking-tight ${compact ? "text-lg sm:text-xl" : "max-w-[16rem] text-3xl sm:text-4xl"}`}>
+            {banner.title}
+          </p>
+        )
       ) : null}
-      {banner.lead ? <p className={`text-ink ${compact ? "mt-0.5 text-xs" : "mt-1 text-sm"}`}>{banner.lead}</p> : null}
+      {banner.lead ? (
+        <p className={compact ? "mt-1 text-xs leading-4 text-white/90 sm:text-sm" : "mt-3 max-w-[14.5rem] text-sm leading-5 text-white/85"}>
+          {banner.lead}
+        </p>
+      ) : null}
+      {banner.href ? (
+        <BannerLink href={banner.href} className={compact ? "mt-2 inline-flex text-sm font-semibold text-white" : `${actionClass} mt-5`}>
+          {compact ? "Узнать больше →" : "Перейти в каталог →"}
+        </BannerLink>
+      ) : null}
     </div>
   );
   if (wide) {
     return (
       <div className="pointer-events-none absolute inset-x-0 top-0 z-10">
-        <div className="mx-auto w-full max-w-6xl px-3 pt-4 sm:px-4 sm:pt-6">{panel}</div>
+        <div className="mx-auto w-full max-w-7xl px-3 pt-4 sm:px-4 sm:pt-6">{panel}</div>
       </div>
     );
   }
-  return <div className={`pointer-events-none absolute z-10 ${compact ? "top-2.5 left-2.5" : "top-4 left-4 sm:top-5 sm:left-5"}`}>{panel}</div>;
+  return (
+    <div className={`pointer-events-none absolute z-10 ${compact ? "top-4 right-10 left-4 sm:top-5 sm:left-5" : "top-1/2 left-16 -translate-y-[56%] sm:left-[4.75rem]"}`}>
+      {panel}
+    </div>
+  );
+}
+
+function bannerAlt(title: string) {
+  const text = title.replaceAll("\n", " ").trim();
+  return text || "Баннер";
+}
+
+function titleAccent(title: string) {
+  const lines = title
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (lines.length >= 2) return { plain: lines[0], accent: lines.slice(1).join(" ") };
+  const match = title.match(/^(.*\S)\s+(ПОТЯНЕТ!)$/);
+  if (!match) return null;
+  return { plain: match[1], accent: match[2] };
 }
 
 function BannerLink({ href, className, children }: { href: string; className: string; children: ReactNode }) {

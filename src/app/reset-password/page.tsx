@@ -15,7 +15,7 @@ export default async function ResetPasswordPage({
   const token = one("token");
   const user = token ? await findResetUser(token) : null;
   return (
-    <main className={`${pageFrame} max-w-6xl`}>
+    <main className={`${pageFrame}`}>
       <div className="mx-auto w-full max-w-md">
         <h1 className="text-3xl">Новый пароль</h1>
         {user && token ? (

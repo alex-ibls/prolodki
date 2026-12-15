@@ -113,69 +113,92 @@ export function SpecGrid({ items }: { items: { key: string; code: string; icon?:
   );
 }
 
-export function ProductCard({ item }: { item: CardData }) {
+export function ProductCard({ item, layout = "grid" }: { item: CardData; layout?: "grid" | "list" }) {
   const photo = coverPath(item.images[0]);
   const specs = highlightSpecs(item);
+  const stock = item.quantity > 0 ? "В наличии" : item.onOrder ? "Под заказ" : "Нет в наличии";
+  const list = layout === "list";
+  const buy =
+    item.source === "company" && item.priceKopeks > 0 ? (
+      <Link href={`/product/${item.slug}`} className={`${actionClass} ${list ? "shrink-0" : "w-full"}`}>
+        {item.quantity > 0 ? "Купить" : "Заказать"}
+      </Link>
+    ) : null;
+  const category =
+    item.category?.name && item.category.href ? (
+      <Link
+        href={item.category.href}
+        className={
+          list
+            ? "mr-auto min-w-0 truncate text-xs text-muted hover:text-navy"
+            : "mt-2 block px-3 pb-3 text-center text-xs text-muted hover:text-navy"
+        }
+      >
+        {item.category.name}
+      </Link>
+    ) : list ? null : (
+      <span className="block pb-3" />
+    );
   return (
-    <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-[6px] bg-white">
-      <div className="relative">
+    <article className={`group flex h-full min-w-0 overflow-hidden rounded-3xl border border-line bg-white shadow-sm ${list ? "flex-row" : "flex-col"}`}>
+      <div className={`relative ${list ? "w-52 shrink-0" : ""}`}>
         <Link href={`/product/${item.slug}`} className="block">
-          <span className="relative block overflow-hidden bg-foam">
-            <PhotoFrame path={photo} className="aspect-[4/3] w-full object-cover" />
-            <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-3 pb-3 pt-10 text-white">
-              <span className="block text-xl font-bold leading-none">{formatOffer(item.priceKopeks)}</span>
-              {item.compareAtKopeks && item.compareAtKopeks > item.priceKopeks ? (
-                <span className="mt-1 block text-xs leading-none line-through opacity-80">{formatRub(item.compareAtKopeks)}</span>
-              ) : null}
-            </span>
+          <span className="relative block overflow-hidden bg-white">
+            <PhotoFrame path={photo} className={`${list ? "aspect-square" : "aspect-[16/10]"} block h-full w-full object-cover`} />
             {item.condition === "used" ? (
-              <span className="absolute left-2 top-2 rounded-[6px] bg-black/70 px-1.5 py-0.5 text-[11px] font-medium text-white">БУ</span>
+              <span className="absolute left-2 top-2 rounded-md bg-deep/80 px-1.5 py-0.5 text-[11px] font-medium text-white">БУ</span>
             ) : null}
           </span>
         </Link>
         {item.id ? (
-          <div className="pointer-events-none absolute top-2 right-2 z-10 flex items-center opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100">
+          <div className="absolute top-2 right-2 z-10 flex items-center gap-1">
             <FavoriteButton listingId={item.id} slug={item.slug} saved={item.saved === true} stay />
             <CompareButton id={item.id} variant="card" />
           </div>
         ) : null}
       </div>
-      <span className="block flex-1 px-3 pt-3">
-        <Link href={`/product/${item.slug}`} className="line-clamp-2 text-base font-semibold leading-5 text-deep">
-          {item.title}
-        </Link>
-        {item.brand ? (
-          item.brandHref ? (
-            <Link href={item.brandHref} className="mt-1 block truncate text-sm text-muted hover:text-navy">
-              {item.brand}
-            </Link>
-          ) : (
-            <span className="mt-1 block truncate text-sm text-muted">{item.brand}</span>
-          )
-        ) : null}
-      </span>
-      {specs.length ? (
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line px-3 py-2 text-xs text-muted">
-          {specs.map((spec) => (
-            <span key={spec.definition.code} className="inline-flex items-center gap-1 whitespace-nowrap">
-              <SpecIcon icon={spec.definition.icon || ""} className="h-4 w-4 shrink-0 text-deep" />
-              {specAmount(spec)}
-            </span>
-          ))}
-        </span>
-      ) : (
-        <span className="block border-t border-line" />
-      )}
-      {item.source === "company" && item.priceKopeks > 0 ? (
-        <Link href={`/product/${item.slug}`} className={`${actionClass} w-full`} style={{ borderTopLeftRadius: 0, borderTopRightRadius: 0 }}>
-          {item.quantity > 0 ? "Купить" : "Заказать"}
-        </Link>
-      ) : null}
-      {item.category?.name && item.category.href ? (
-        <Link href={item.category.href} className="block bg-foam px-3 py-2 text-sm text-ink hover:bg-paper hover:text-navy">
-          {item.category.name}
-        </Link>
-      ) : null}
+      <div className={`flex min-w-0 flex-1 flex-col ${list ? "p-3" : ""}`}>
+        <div className={list ? "" : "px-3 pt-3"}>
+          <p className="text-xl font-extrabold leading-none tracking-tight text-deep">{formatOffer(item.priceKopeks)}</p>
+          {item.compareAtKopeks && item.compareAtKopeks > item.priceKopeks ? (
+            <p className="mt-1 text-xs text-muted line-through">{formatRub(item.compareAtKopeks)}</p>
+          ) : null}
+          <Link href={`/product/${item.slug}`} className="mt-2 line-clamp-2 text-sm font-semibold leading-5 text-deep hover:text-navy">
+            {item.title}
+          </Link>
+          {item.brand ? (
+            item.brandHref ? (
+              <Link href={item.brandHref} className="mt-1 block truncate text-xs text-muted hover:text-navy">
+                {item.brand}
+              </Link>
+            ) : (
+              <span className="mt-1 block truncate text-xs text-muted">{item.brand}</span>
+            )
+          ) : null}
+          <p className={`mt-2 text-xs font-medium ${item.quantity > 0 ? "text-emerald-600" : "text-muted"}`}>{stock}</p>
+          {specs.length ? (
+            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+              {specs.map((spec) => (
+                <span key={spec.definition.code} className="inline-flex items-center gap-1 whitespace-nowrap">
+                  <SpecIcon icon={spec.definition.icon || ""} className="h-4 w-4 shrink-0 text-navy" />
+                  {specAmount(spec)}
+                </span>
+              ))}
+            </p>
+          ) : null}
+        </div>
+        {list ? (
+          <div className="mt-auto flex items-end justify-end gap-3 pt-3">
+            {category}
+            {buy}
+          </div>
+        ) : (
+          <>
+            {buy ? <div className="px-3 pt-3">{buy}</div> : null}
+            {category}
+          </>
+        )}
+      </div>
     </article>
   );
 }
@@ -235,14 +258,14 @@ export function telHref(phone: string) {
   return `tel:${digits || phone}`;
 }
 
-export function ProductGrid({ items }: { items: CardData[] }) {
+export function ProductGrid({ items, layout = "grid" }: { items: CardData[]; layout?: "grid" | "list" }) {
   if (items.length === 0) {
     return <p className="text-muted">В этой подборке пока нет товаров.</p>;
   }
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+    <div className={layout === "list" ? "grid gap-3" : "grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4"}>
       {items.map((item) => (
-        <ProductCard key={item.slug} item={item} />
+        <ProductCard key={item.slug} item={item} layout={layout} />
       ))}
     </div>
   );

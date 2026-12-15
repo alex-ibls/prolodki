@@ -9,6 +9,8 @@ import { buttonClass, secondaryClass } from "@/components/styles";
 
 export function AdminTable({
   title,
+  lead,
+  summary,
   basePath,
   exportHref,
   columns,
@@ -30,6 +32,8 @@ export function AdminTable({
   rowDelete,
 }: {
   title: string;
+  lead?: string;
+  summary?: { label: string; count: number; dot?: "green" | "red" }[];
   basePath: string;
   exportHref: string;
   columns: AdminColumn[];
@@ -94,23 +98,45 @@ export function AdminTable({
 
   return (
     <div className="grid gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl sm:text-3xl">{title}</h1>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-deep sm:text-3xl">{title}</h1>
+          {lead ? <p className="mt-1 text-sm text-muted">{lead}</p> : null}
+        </div>
         {toolbar ? <div className="flex flex-wrap gap-2">{toolbar}</div> : null}
       </div>
+      {summary && summary.length > 0 ? (
+        <div className="flex flex-wrap gap-2">
+          {summary.map((item) => (
+            <span key={item.label} className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-sm font-medium text-deep shadow-sm">
+              {item.dot === "green" ? <span className="h-2 w-2 rounded-full bg-emerald-500" /> : null}
+              {item.dot === "red" ? <span className="h-2 w-2 rounded-full bg-red-500" /> : null}
+              {item.label}
+              <span className="font-semibold text-muted">{item.count}</span>
+            </span>
+          ))}
+        </div>
+      ) : null}
       {error ? <p className="text-sm text-red-700">{error}</p> : null}
-      {saved ? <p className="text-sm text-moss">Сохранено.</p> : null}
-      <form method="get" action={basePath} className="flex flex-wrap items-end gap-2">
+      {saved ? <p className="text-sm text-emerald-700">Сохранено.</p> : null}
+      <div className="grid items-start gap-4 lg:grid-cols-[17rem_minmax(0,1fr)]">
+      <form method="get" action={basePath} className="grid gap-3 rounded-2xl border border-line bg-white p-4 shadow-sm">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-deep">Фильтры</h2>
+          <Link href={basePath} className="text-xs font-medium text-navy hover:underline">
+            Сбросить все
+          </Link>
+        </div>
         <input type="hidden" name="sort" value={sort} />
         <input type="hidden" name="dir" value={dir} />
-        <label className="w-full min-w-52 flex-1 basis-64 text-sm sm:w-auto">
+        <label className="text-sm font-medium text-ink">
           Поиск
-          <input name="q" defaultValue={q} className="field search mt-1 w-full border border-line bg-white px-4 py-2 text-sm outline-none focus:border-navy" />
+          <input name="q" defaultValue={q} placeholder="Введите название..." className="field mt-1 w-full border border-line bg-white px-3 py-2 text-sm font-normal outline-none focus:border-navy" />
         </label>
         {filters.map((filter) => (
-          <label key={filter.key} className="w-44 min-w-0 max-w-full shrink-0 text-sm">
+          <label key={filter.key} className="text-sm font-medium text-ink">
             {filter.label}
-            <select name={filter.key} defaultValue={filter.value} className="field mt-1 w-full min-w-0 border border-line bg-white px-3 py-2 text-sm outline-none focus:border-navy">
+            <select name={filter.key} defaultValue={filter.value} className="field mt-1 w-full border border-line bg-white px-3 py-2 text-sm font-normal outline-none focus:border-navy">
               {filter.options.map((option) => (
                 <option key={option.value || "all"} value={option.value}>
                   {option.label}
@@ -119,15 +145,16 @@ export function AdminTable({
             </select>
           </label>
         ))}
-        <button className={`${buttonClass} shrink-0`}>Найти</button>
-        <Link href={basePath} className={`${secondaryClass} shrink-0`}>
-          Сбросить
-        </Link>
+        <button className={`${buttonClass} w-full`}>
+          <FilterMark />
+          Применить
+        </button>
       </form>
+      <div className="grid min-w-0 gap-3">
       <form ref={bulkForm} action={bulkAction} className="grid gap-3">
         <input type="hidden" name="back" value={back} />
         {rowOp ? <input type="hidden" name="op" value={rowOp} /> : null}
-        <div className="overflow-x-auto rounded-2xl border border-line bg-card">
+        <div className="overflow-x-auto rounded-2xl border border-line bg-card shadow-sm">
           <table className="w-full min-w-[720px] border-collapse text-left text-sm">
             <thead className="bg-foam text-muted">
               <tr>
@@ -183,7 +210,7 @@ export function AdminTable({
                           {row.cells[column.key] || "—"}
                         </Link>
                       ) : (
-                        row.cells[column.key] || "—"
+                        <CellText value={row.cells[column.key] || ""} />
                       )}
                     </td>
                   ))}
@@ -260,9 +287,7 @@ export function AdminTable({
         </div>
       </form>
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-        <p className="text-muted">
-          {from}–{to} из {total}
-        </p>
+        <p className="text-muted">Показывать по: {pageSize}</p>
         {pages > 1 ? (
           <nav className="flex flex-wrap gap-1" aria-label="Страницы">
             <PageLink href={adminHref(basePath, { ...query, page: page - 1 })} disabled={page <= 1}>
@@ -278,6 +303,12 @@ export function AdminTable({
             </PageLink>
           </nav>
         ) : null}
+        <p className="text-muted">
+          Найдено: {total}
+          {total > 0 ? ` · ${from}–${to}` : ""}
+        </p>
+      </div>
+      </div>
       </div>
       {footer}
       {ask ? (
@@ -327,6 +358,26 @@ export function AdminTable({
   );
 }
 
+function FilterMark() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden>
+      <path d="M4 5h16l-6.2 7.2V19l-3.6-1.8v-5L4 5z" />
+    </svg>
+  );
+}
+
+function CellText({ value }: { value: string }) {
+  if (!value) return <>—</>;
+  const tone =
+    value === "Да" || value === "В наличии" || value === "Опубликован"
+      ? "bg-emerald-50 text-emerald-700"
+      : value === "Нет" || value === "Нет в наличии" || value === "Скрыт"
+        ? "bg-red-50 text-red-600"
+        : "";
+  if (!tone) return <>{value}</>;
+  return <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${tone}`}>{value}</span>;
+}
+
 function EyeIcon() {
   return (
     <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -349,7 +400,11 @@ function PageLink({
 }) {
   if (disabled) return <span className="px-2 py-1 text-muted">{children}</span>;
   return (
-    <Link href={href} aria-current={current ? "page" : undefined} className={`rounded-lg px-2 py-1 ${current ? "bg-navy text-white" : "hover:bg-foam"}`}>
+    <Link
+      href={href}
+      aria-current={current ? "page" : undefined}
+      className={`inline-flex h-8 min-w-8 items-center justify-center rounded-full px-2 ${current ? "bg-navy font-semibold text-white" : "text-ink hover:bg-foam"}`}
+    >
       {children}
     </Link>
   );

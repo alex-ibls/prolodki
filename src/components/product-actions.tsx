@@ -7,7 +7,7 @@ import { HeartIcon, ShareIcon } from "@/components/action-icons";
 const iconButtonClass =
   "inline-flex h-10 w-10 items-center justify-center rounded-[6px] border border-moss bg-white text-sm font-semibold text-moss hover:border-moss-hover hover:text-moss-hover";
 const photoIconClass =
-  "inline-flex h-9 w-9 items-center justify-center text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.7)]";
+  "inline-flex h-8 w-8 items-center justify-center text-deep/80 drop-shadow-[0_0_2px_rgba(255,255,255,0.95)] hover:text-navy";
 
 export function FavoriteButton({
   listingId,

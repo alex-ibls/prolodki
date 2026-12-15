@@ -8,6 +8,15 @@ import { useEffect, useId, useRef, useState } from "react";
 
 type StaffRole = "manager" | "moderator" | null;
 
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const letters = parts
+    .slice(0, 2)
+    .map((part) => part[0] ?? "")
+    .join("");
+  return (letters || "К").toUpperCase();
+}
+
 function MenuLinks({ items, pathname }: { items: { href: string; label: string }[]; pathname: string }) {
   return items.map((item) => {
     const active = item.href === "/account" ? pathname === "/account" : pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -28,10 +37,14 @@ export function UserMenu({
   cartCount,
   loggedIn,
   staffRole,
+  name = "",
+  variant = "menu",
 }: {
   cartCount: number;
   loggedIn: boolean;
   staffRole: StaffRole;
+  name?: string;
+  variant?: "menu" | "avatar";
 }) {
   const pathname = usePathname();
   const panelId = useId();
@@ -79,23 +92,30 @@ export function UserMenu({
     <div ref={root} className="relative shrink-0">
       <button
         type="button"
-        className="btn relative flex h-11 w-11 items-center justify-center border border-line text-ink"
+        className={
+          variant === "avatar"
+            ? "relative flex h-10 w-10 items-center justify-center rounded-full bg-navy text-sm font-bold text-white"
+            : "btn relative flex h-11 w-11 items-center justify-center rounded-full border border-line text-ink"
+        }
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={open ? "Закрыть меню" : "Меню"}
+        aria-label={open ? "Закрыть меню" : variant === "avatar" ? "Аккаунт" : "Меню"}
         onClick={() => setOpen((value) => !value)}
       >
-        {open ? (
+        {variant === "avatar" ? (
+          initials(name)
+        ) : open ? (
           <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden>
             <path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
           </svg>
         ) : (
-          <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden>
-            <path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden>
+            <circle cx="12" cy="8" r="3" />
+            <path d="M5 19c1.4-3 3.8-4.5 7-4.5S17.6 16 19 19" strokeLinecap="round" />
           </svg>
         )}
         {cartCount > 0 ? (
-          <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-[6px] bg-moss px-1 text-[11px] font-semibold text-white">
+          <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-navy px-1 text-[11px] font-semibold text-white ring-2 ring-white">
             {cartCount}
           </span>
         ) : null}

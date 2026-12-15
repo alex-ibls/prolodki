@@ -1,9 +1,9 @@
 import { CatalogFilters } from "@/components/catalog-filters";
 import { HomeBanners } from "@/components/home-banners";
+import { TrustBar } from "@/components/site-chrome";
 import { CatalogSections } from "@/components/catalog-sections";
 import { listingCard } from "@/components/catalog-ui";
-import { InfiniteProducts } from "@/components/infinite-products";
-import { QuickFilters } from "@/components/quick-filters";
+import { CatalogBoard } from "@/components/quick-filters";
 import { pageFrame, pageTop } from "@/components/styles";
 import { savedListingIds } from "@/lib/activity";
 import { catalogFacets } from "@/lib/catalog-facets";
@@ -26,8 +26,13 @@ export async function StorefrontCatalog({ params }: { params: URLSearchParams })
   const hero = !query.category && !query.q ? await homeBanners() : null;
 
   return (
-    <main className={`${pageFrame} max-w-6xl ${query.category ? "" : pageTop}`}>
-      {hero ? <HomeBanners slides={hero.slides} top={hero.top} bottom={hero.bottom} /> : null}
+    <main className={`${pageFrame} max-w-7xl ${query.category ? "" : pageTop}`}>
+      {hero ? (
+        <>
+          <HomeBanners slides={hero.slides} top={hero.top} bottom={hero.bottom} />
+          <TrustBar />
+        </>
+      ) : null}
       <CatalogSections
         categories={result.categories}
         activeSlug={query.category ?? ""}
@@ -45,12 +50,12 @@ export async function StorefrontCatalog({ params }: { params: URLSearchParams })
           />
         }
       >
-        <QuickFilters search={search} paths={paths} />
-        <InfiniteProducts
+        <CatalogBoard
           key={search}
-          initialItems={cards.map((item) => ({ ...item, saved: item.id ? saved.has(item.id) : false }))}
-          pages={result.pages}
           search={search}
+          paths={paths}
+          pages={result.pages}
+          initialItems={cards.map((item) => ({ ...item, saved: item.id ? saved.has(item.id) : false }))}
         />
       </CatalogSections>
     </main>

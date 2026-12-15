@@ -82,7 +82,7 @@ export const nomenclatureColumns: AdminColumn[] = [
   { key: "stock", label: "Склад", sort: "stock", firstDir: "desc" },
   { key: "reserved", label: "Резерв" },
   { key: "available", label: "Доступно", sort: "available", firstDir: "desc" },
-  { key: "published", label: "Витрина" },
+  { key: "published", label: "Статус" },
   { key: "created", label: "Дата добавления", sort: "created", firstDir: "desc" },
 ];
 
@@ -246,6 +246,22 @@ export async function listKit(one: Reader, scope?: Scope): Promise<AdminPage> {
   );
 }
 
+export async function nomenclatureSummary() {
+  const [row] = await db
+    .select({
+      total: count(),
+      inStock: sql<number>`count(*) filter (where ${nomenclature.quantityOnHand} - ${nomenclature.quantityReserved} > 0)::int`,
+      outStock: sql<number>`count(*) filter (where ${nomenclature.quantityOnHand} - ${nomenclature.quantityReserved} <= 0)::int`,
+    })
+    .from(nomenclature)
+    .where(and(isNull(nomenclature.deletedAt), isNull(nomenclature.archivedAt)));
+  return {
+    total: Number(row?.total ?? 0),
+    inStock: Number(row?.inStock ?? 0),
+    outStock: Number(row?.outStock ?? 0),
+  };
+}
+
 export async function listNomenclature(one: Reader, scope?: Scope): Promise<AdminPage> {
   const state = readList(one, ["sku", "title", "price", "stock", "available", "created"], "created", "desc");
   const published = one("published");
@@ -312,7 +328,7 @@ export async function listNomenclature(one: Reader, scope?: Scope): Promise<Admi
           stock: String(row.quantityOnHand),
           reserved: String(row.quantityReserved),
           available: String(availableOf(row)),
-          published: row.isPublished ? "Да" : "Нет",
+          published: availableOf(row) > 0 ? "В наличии" : "Нет в наличии",
           created: when(row.createdAt),
         },
       }));
