@@ -137,7 +137,7 @@ function decodeSegment(segment: string) {
 function segmentLabel(segment: string, parent: string | undefined, root: string) {
   if (uuid.test(segment)) {
     if (parent === "compare") return null;
-    if (parent === "orders") return "Заказ";
+    if (parent === "orders" || parent === "sales") return "Заказ";
     if (parent === "listings") return "Товар";
     if (parent === "nomenclature") return "Позиция";
     if (parent === "kit") return "Позиция";

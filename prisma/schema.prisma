@@ -310,6 +310,7 @@ model order_items {
   qty             Int
   line_status     line_status    @default(placed)
   options         String         @default("")
+  detail          String         @default("")
   supply          Boolean        @default(false)
   settled         Boolean        @default(false)
   status_on       DateTime?      @db.Date

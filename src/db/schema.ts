@@ -393,6 +393,7 @@ export const orderItems = pgTable("order_items", {
   priceKopeks: integer("price_kopeks").notNull(),
   qty: integer("qty").notNull(),
   options: text("options").notNull().default(""),
+  detail: text("detail").notNull().default(""),
   lineStatus: lineStatus("line_status").notNull().default("placed"),
   supply: boolean("supply").notNull().default(false),
   settled: boolean("settled").notNull().default(false),

@@ -1,6 +1,18 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { db, type Tx } from "@/db";
-import { cartItems, customers, listings, nomenclature, orderItems, orders, stockMovements } from "@/db/schema";
+import {
+  cartItems,
+  customers,
+  kitItems,
+  listingImages,
+  listings,
+  nomenclature,
+  nomenclatureImages,
+  orderItems,
+  orders,
+  stockMovements,
+} from "@/db/schema";
+import { coverPath } from "@/lib/cover";
 import { DomainError } from "@/lib/errors";
 import type { CurrentUser } from "@/lib/session";
 import { quoteKit } from "@/lib/kit";
@@ -188,6 +200,137 @@ async function writeOff(tx: Tx, line: StockLine, userId: string | null) {
   });
 }
 
+export type OrderLineFact = {
+  sku: string;
+  title: string;
+  imagePath: string;
+  baseKopeks: number | null;
+  options: { sku: string; name: string; priceKopeks: number }[];
+};
+
+function readOrderDetail(raw: string): OrderLineFact | null {
+  if (!raw.startsWith("{")) return null;
+  try {
+    const value = JSON.parse(raw) as Partial<OrderLineFact>;
+    if (typeof value.title !== "string" || !Array.isArray(value.options)) return null;
+    if (typeof value.baseKopeks !== "number" && value.baseKopeks !== null) return null;
+    return {
+      sku: typeof value.sku === "string" ? value.sku : "",
+      title: value.title,
+      imagePath: typeof value.imagePath === "string" ? value.imagePath : "",
+      baseKopeks: typeof value.baseKopeks === "number" ? value.baseKopeks : null,
+      options: value.options.flatMap((item) => {
+        if (!item || typeof item !== "object") return [];
+        const row = item as Partial<OrderLineFact["options"][number]>;
+        if (typeof row.name !== "string" || typeof row.priceKopeks !== "number") return [];
+        return [{ sku: typeof row.sku === "string" ? row.sku : "", name: row.name, priceKopeks: row.priceKopeks }];
+      }),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function productTitle(title: string, names: string[]) {
+  if (names.length === 0) return title;
+  const suffix = `: ${names.join(", ")}`;
+  return title.endsWith(suffix) ? title.slice(0, -suffix.length) : title;
+}
+
+async function coverByListing(
+  tx: Pick<typeof db, "select">,
+  rows: { listingId: string | null; nomenclatureId: string | null }[],
+) {
+  const listingIds = [...new Set(rows.flatMap((row) => (row.listingId ? [row.listingId] : [])))];
+  const nomIds = [...new Set(rows.flatMap((row) => (row.nomenclatureId ? [row.nomenclatureId] : [])))];
+  const listingPhotos = listingIds.length
+    ? await tx.select().from(listingImages).where(inArray(listingImages.listingId, listingIds)).orderBy(asc(listingImages.sort))
+    : [];
+  const nomPhotos = nomIds.length
+    ? await tx
+        .select()
+        .from(nomenclatureImages)
+        .where(inArray(nomenclatureImages.nomenclatureId, nomIds))
+        .orderBy(asc(nomenclatureImages.sort))
+    : [];
+  const listingCover = new Map<string, string>();
+  for (const image of listingPhotos) {
+    if (listingCover.has(image.listingId)) continue;
+    const path = coverPath(image);
+    if (path) listingCover.set(image.listingId, path);
+  }
+  const nomCover = new Map<string, string>();
+  for (const image of nomPhotos) {
+    if (nomCover.has(image.nomenclatureId)) continue;
+    const path = coverPath(image);
+    if (path) nomCover.set(image.nomenclatureId, path);
+  }
+  const covers = new Map<string, string>();
+  for (const row of rows) {
+    if (!row.listingId || covers.has(row.listingId)) continue;
+    const path = listingCover.get(row.listingId) || (row.nomenclatureId ? nomCover.get(row.nomenclatureId) : "") || "";
+    if (path) covers.set(row.listingId, path);
+  }
+  return covers;
+}
+
+export async function orderLineFacts(
+  lines: {
+    id: string;
+    title: string;
+    priceKopeks: number;
+    options: string;
+    detail: string;
+    listingId: string | null;
+    nomenclatureId: string | null;
+  }[],
+) {
+  const facts = new Map<string, OrderLineFact>();
+  const pending = lines.filter((line) => !readOrderDetail(line.detail));
+  const optionIds = [
+    ...new Set(pending.flatMap((line) => line.options.split(",").map((id) => id.trim()).filter(Boolean))),
+  ];
+  const nomIds = [...new Set(pending.flatMap((line) => (line.nomenclatureId ? [line.nomenclatureId] : [])))];
+  const kits = optionIds.length ? await db.select().from(kitItems).where(inArray(kitItems.id, optionIds)) : [];
+  const noms = nomIds.length
+    ? await db
+        .select({ id: nomenclature.id, sku: nomenclature.sku })
+        .from(nomenclature)
+        .where(inArray(nomenclature.id, nomIds))
+    : [];
+  const kitById = new Map(kits.map((item) => [item.id, item]));
+  const skuByNom = new Map(noms.map((item) => [item.id, item.sku]));
+  const photoRows = lines.filter((line) => {
+    const saved = readOrderDetail(line.detail);
+    return !saved?.imagePath;
+  });
+  const covers = await coverByListing(db, photoRows);
+
+  for (const line of lines) {
+    const saved = readOrderDetail(line.detail);
+    if (saved) {
+      facts.set(line.id, { ...saved, imagePath: saved.imagePath || covers.get(line.listingId ?? "") || "" });
+      continue;
+    }
+    const ids = line.options.split(",").map((id) => id.trim()).filter(Boolean);
+    const options = ids.flatMap((id) => {
+      const item = kitById.get(id);
+      if (!item) return [];
+      return [{ sku: item.sku, name: item.name, priceKopeks: item.priceKopeks }];
+    });
+    const extra = options.reduce((sum, item) => sum + item.priceKopeks, 0);
+    const base = line.priceKopeks - extra;
+    facts.set(line.id, {
+      sku: line.nomenclatureId ? (skuByNom.get(line.nomenclatureId) ?? "") : "",
+      title: productTitle(line.title, options.map((item) => item.name)),
+      imagePath: covers.get(line.listingId ?? "") ?? "",
+      baseKopeks: base >= 0 ? base : null,
+      options,
+    });
+  }
+  return facts;
+}
+
 export async function placeOrder(
   buyer: { id: string; email: string } | null,
   guestToken: string | null,
@@ -218,6 +361,10 @@ export async function placeOrder(
       ? await tx.select().from(nomenclature).where(inArray(nomenclature.id, nomIds)).for("update")
       : [];
     const nomById = new Map(noms.map((item) => [item.id, item]));
+    const covers = await coverByListing(
+      tx,
+      locked.map((listing) => ({ listingId: listing.id, nomenclatureId: listing.nomenclatureId })),
+    );
 
     for (const item of items) {
       const listing = listingById.get(item.listingId);
@@ -266,6 +413,13 @@ export async function placeOrder(
         priceKopeks: unit,
         qty: item.qty,
         options: picked.ids.join(","),
+        detail: JSON.stringify({
+          sku: listing.nomenclatureId ? (nomById.get(listing.nomenclatureId)?.sku ?? "") : "",
+          title: listing.title,
+          imagePath: covers.get(listing.id) ?? "",
+          baseKopeks: listing.priceKopeks,
+          options: picked.lines,
+        } satisfies OrderLineFact),
         supply,
       });
 
@@ -368,6 +522,13 @@ export function canManageLine(
   if (line.sellerUserId) return false;
   if (user.staffRole === "manager" && line.organizationId) return true;
   return false;
+}
+
+export function isPersonalOrder(
+  user: CurrentUser,
+  order: { buyerId: string | null; items: { sellerUserId: string | null; organizationId: string | null }[] },
+) {
+  return order.buyerId === user.id && !order.items.some((line) => canManageLine(user, line));
 }
 
 export async function transitionLine(

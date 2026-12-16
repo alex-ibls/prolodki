@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { orders } from "@/db/schema";
 import { formatDate, formatRub, orderCode } from "@/lib/format";
 import { orderStatusLabel } from "@/lib/labels";
-import { deriveOrderStatus } from "@/lib/orders";
+import { deriveOrderStatus, isPersonalOrder } from "@/lib/orders";
 import { getCurrentUser } from "@/lib/session";
 
 export const metadata = { title: "Мои заказы" };
@@ -12,11 +12,13 @@ export const metadata = { title: "Мои заказы" };
 export default async function BuyerOrdersPage() {
   const user = await getCurrentUser();
   if (!user) return null;
-  const rows = await db.query.orders.findMany({
-    where: eq(orders.buyerId, user.id),
-    with: { items: true },
-    orderBy: desc(orders.createdAt),
-  });
+  const rows = (
+    await db.query.orders.findMany({
+      where: eq(orders.buyerId, user.id),
+      with: { items: true },
+      orderBy: desc(orders.createdAt),
+    })
+  ).filter((order) => isPersonalOrder(user, order));
   return (
     <main>
       <h1 className="font-display text-xl font-extrabold tracking-tight text-deep md:text-2xl">Мои заказы</h1>

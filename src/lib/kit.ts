@@ -210,14 +210,25 @@ export async function saveNomenclatureKit(nomenclatureId: string, formData: Form
 export async function quoteKit(nomenclatureId: string | null, options: string) {
   const ids = [...new Set(options.split(",").map((item) => item.trim()).filter(Boolean))];
   if (ids.length === 0) {
-    return { extraKopeks: 0, names: [] as string[], ids: [] as string[], lines: [] as { name: string; priceKopeks: number }[] };
+    return {
+      extraKopeks: 0,
+      names: [] as string[],
+      ids: [] as string[],
+      lines: [] as { sku: string; name: string; priceKopeks: number }[],
+    };
   }
   if (!nomenclatureId) throw new DomainError("Комплектация для этого товара недоступна");
   const groups = await kitForNomenclature(nomenclatureId);
-  const placed = new Map<string, { groupId: string; kind: KitKind; name: string; priceKopeks: number }>();
+  const placed = new Map<string, { groupId: string; kind: KitKind; sku: string; name: string; priceKopeks: number }>();
   for (const group of groups) {
     for (const item of group.items) {
-      placed.set(item.id, { groupId: group.id, kind: group.kind, name: item.name, priceKopeks: item.priceKopeks });
+      placed.set(item.id, {
+        groupId: group.id,
+        kind: group.kind,
+        sku: item.sku,
+        name: item.name,
+        priceKopeks: item.priceKopeks,
+      });
     }
   }
   for (const group of groups) {
@@ -227,13 +238,13 @@ export async function quoteKit(nomenclatureId: string | null, options: string) {
     }
   }
   const names: string[] = [];
-  const lines: { name: string; priceKopeks: number }[] = [];
+  const lines: { sku: string; name: string; priceKopeks: number }[] = [];
   let extraKopeks = 0;
   for (const id of ids) {
     const item = placed.get(id);
     if (!item) throw new DomainError("Выбранный элемент комплектации больше недоступен");
     names.push(item.name);
-    lines.push({ name: item.name, priceKopeks: item.priceKopeks });
+    lines.push({ sku: item.sku, name: item.name, priceKopeks: item.priceKopeks });
     extraKopeks += item.priceKopeks;
   }
   return { extraKopeks, names, ids, lines };

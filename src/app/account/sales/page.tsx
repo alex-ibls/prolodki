@@ -37,7 +37,7 @@ export default async function SalesPage() {
           const mine = rows.filter((item) => item.orderId === row.orderId);
           return (
             <li key={row.order.id}>
-              <Link href={`/account/orders/${row.order.id}`} className="block rounded-3xl border border-line bg-card p-4">
+              <Link href={`/account/sales/${row.order.id}`} className="block rounded-3xl border border-line bg-card p-4">
                 <span className="font-display font-semibold text-deep">{orderCode(row.order.orderNo)}</span>
                 <ul className="mt-2 text-sm text-muted">
                   {mine.map((item) => (
