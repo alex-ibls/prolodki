@@ -4,12 +4,21 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCompareNav } from "@/components/compare-ui";
 
-const items = [
+type NavIconName = "clock" | "heart" | "bag" | "user" | "compare";
+
+type NavEntry = {
+  href: string;
+  label: string;
+  icon: NavIconName;
+  count?: number;
+};
+
+const items: NavEntry[] = [
   { href: "/history", label: "История", icon: "clock" },
   { href: "/favorites", label: "Избранное", icon: "heart" },
   { href: "/cart", label: "Корзина", icon: "bag" },
   { href: "/account", label: "Кабинет", icon: "user" },
-] as const;
+];
 
 export function MobileNav({
   cartCount,
@@ -20,11 +29,13 @@ export function MobileNav({
 }) {
   const pathname = usePathname();
   const compare = useCompareNav();
-  const entries = items.flatMap((item) =>
-    item.href === "/cart" && compare.count > 0
-      ? [{ href: compare.href, label: "Сравнение", icon: "compare" as const, count: compare.count }, item]
-      : [item],
-  );
+  const entries: NavEntry[] = [];
+  for (const item of items) {
+    if (item.href === "/cart" && compare.count > 0) {
+      entries.push({ href: compare.href, label: "Сравнение", icon: "compare", count: compare.count });
+    }
+    entries.push(item);
+  }
   return (
     <nav
       aria-label="Разделы"
@@ -56,7 +67,7 @@ export function MobileNav({
                       {cartCount}
                     </span>
                   ) : null}
-                  {"count" in item && item.count > 0 ? (
+                  {item.count ? (
                     <span className="absolute -right-2 -top-1 flex h-4 min-w-4 items-center justify-center rounded-[6px] bg-navy px-1 text-[10px] font-semibold text-white">
                       {item.count}
                     </span>
@@ -72,7 +83,7 @@ export function MobileNav({
   );
 }
 
-function NavIcon({ name }: { name: (typeof items)[number]["icon"] | "compare" }) {
+function NavIcon({ name }: { name: NavIconName }) {
   const common = {
     viewBox: "0 0 24 24",
     className: "h-5 w-5",
