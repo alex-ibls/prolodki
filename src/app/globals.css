@@ -77,10 +77,11 @@ input.field.pill {
 }
 
 body.store-canvas {
-  background-color: #f3f6fb;
-  background-image:
-    linear-gradient(122deg, transparent 0 6%, rgba(47, 107, 255, 0.16) 6% 9.2%, transparent 9.2% 14%, rgba(47, 107, 255, 0.08) 14% 16.2%, transparent 16.2% 62%, rgba(47, 107, 255, 0.09) 62% 65%, transparent 65% 76%, rgba(47, 107, 255, 0.18) 76% 80.5%, transparent 80.5%),
-    linear-gradient(#f3f6fb, #f3f6fb);
+  background-color: #e7f0ff;
+  background-image: url("/canvas.webp");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: cover;
   background-attachment: fixed;
 }
 

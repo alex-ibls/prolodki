@@ -39,12 +39,14 @@ export function UserMenu({
   staffRole,
   name = "",
   variant = "menu",
+  badge = true,
 }: {
   cartCount: number;
   loggedIn: boolean;
   staffRole: StaffRole;
   name?: string;
   variant?: "menu" | "avatar";
+  badge?: boolean;
 }) {
   const pathname = usePathname();
   const panelId = useId();
@@ -99,7 +101,7 @@ export function UserMenu({
         }
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={open ? "Закрыть меню" : variant === "avatar" ? "Аккаунт" : "Меню"}
+        aria-label={open ? "Закрыть меню" : variant === "avatar" ? "Аккаунт" : "Личный кабинет"}
         onClick={() => setOpen((value) => !value)}
       >
         {variant === "avatar" ? (
@@ -114,7 +116,7 @@ export function UserMenu({
             <path d="M5 19c1.4-3 3.8-4.5 7-4.5S17.6 16 19 19" strokeLinecap="round" />
           </svg>
         )}
-        {cartCount > 0 ? (
+        {badge && cartCount > 0 ? (
           <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-navy px-1 text-[11px] font-semibold text-white ring-2 ring-white">
             {cartCount}
           </span>

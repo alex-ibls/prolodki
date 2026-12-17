@@ -7,6 +7,7 @@ const labels: Record<string, string> = {
   cart: "Корзина",
   checkout: "Оформление",
   privacy: "Политика конфиденциальности",
+  contacts: "Контакты",
   requisites: "Реквизиты",
   service: "Сервисный центр",
   tuning: "Тюнинг студия",

@@ -6,6 +6,7 @@ import { useEffect, type ReactNode } from "react";
 import { CallbackButton } from "@/components/callback-dialog";
 import { CatalogMenu, type CatalogMenuEntry } from "@/components/catalog-menu";
 import { CatalogSearch } from "@/components/catalog-search";
+import { CompareNavLink } from "@/components/compare-ui";
 import { Logo } from "@/components/logo";
 import { MobileNav } from "@/components/mobile-nav";
 import { UserMenu } from "@/components/user-menu";
@@ -79,17 +80,16 @@ export function SiteChrome({
               <span className="block text-sm font-bold text-deep">{site.phone}</span>
               <span className="block max-w-52 text-[11px] text-muted">{site.hours}</span>
             </a>
-            <Link href="/cart" className="hidden items-center gap-2 text-sm font-semibold text-deep hover:text-navy md:inline-flex">
+            <Link href="/cart" aria-label={cartCount > 0 ? `Корзина, ${cartCount}` : "Корзина"} className="btn relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-line text-ink">
               <CartGlyph />
-              Корзина
               {cartCount > 0 ? (
-                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-navy px-1 text-[11px] font-semibold text-white">
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-navy px-1 text-[11px] font-semibold text-white ring-2 ring-white">
                   {cartCount}
                 </span>
               ) : null}
             </Link>
             <CallbackButton />
-            <UserMenu cartCount={cartCount} loggedIn={loggedIn} staffRole={staffRole} />
+            <UserMenu cartCount={cartCount} loggedIn={loggedIn} staffRole={staffRole} badge={false} />
           </div>
         </div>
         {sections.length > 0 ? <CategoryBar sections={sections} /> : null}
@@ -257,6 +257,9 @@ export function SiteFooter() {
           </Link>
           <Link href="/tuning" className="mt-2 block font-semibold text-deep hover:underline">
             Тюнинг студия
+          </Link>
+          <Link href="/contacts" className="mt-2 block font-semibold text-deep hover:underline">
+            Контакты
           </Link>
           <Link href="/requisites" className="mt-2 inline-block font-semibold text-deep hover:underline">
             Реквизиты
@@ -449,10 +452,13 @@ export function TrustBar() {
   );
 }
 
+const compareBarLink =
+  "ml-auto inline-flex shrink-0 items-center gap-1.5 px-3 py-3 text-sm text-ink hover:text-navy";
+
 function CategoryBar({ sections }: { sections: StoreSection[] }) {
   return (
     <nav aria-label="Разделы каталога" className="hidden border-t border-line md:block">
-      <div className="mx-auto flex max-w-7xl px-3 sm:px-4">
+      <div className="mx-auto flex max-w-7xl items-center px-3 sm:px-4">
         {sections.map((section) => (
           <div key={section.id} className="group relative">
             <Link href={section.href} className="inline-flex items-center gap-1 px-3 py-3 text-sm text-ink hover:text-navy">
@@ -470,6 +476,7 @@ function CategoryBar({ sections }: { sections: StoreSection[] }) {
             ) : null}
           </div>
         ))}
+        <CompareNavLink onlyWhenFilled withIcon className={compareBarLink} />
       </div>
     </nav>
   );

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { requestCallbackAction, type CallbackState } from "@/actions/store";
 import { darkClass, inputClass } from "@/components/styles";
 
-export function CallbackButton({ className }: { className?: string }) {
+export function CallbackButton() {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -14,21 +14,11 @@ export function CallbackButton({ className }: { className?: string }) {
     <>
       <button
         type="button"
-        className="btn inline-flex h-11 w-11 items-center justify-center rounded-full border border-line text-ink lg:hidden"
+        className="btn inline-flex h-11 w-11 items-center justify-center rounded-full border border-line text-ink"
         aria-label="Заказать звонок"
         onClick={() => setOpen(true)}
       >
         <PhoneGlyph />
-      </button>
-      <button
-        type="button"
-        className={
-          className ??
-          "btn hidden items-center justify-center gap-2 bg-deep px-4 py-2.5 text-sm font-semibold text-white hover:bg-black lg:inline-flex"
-        }
-        onClick={() => setOpen(true)}
-      >
-        Заказать звонок
       </button>
       {mounted && open ? createPortal(<CallbackDialog onClose={() => setOpen(false)} />, document.body) : null}
     </>

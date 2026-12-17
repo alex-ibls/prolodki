@@ -60,7 +60,7 @@ export function CompareButton({ id, variant = "inline" }: { id: string; variant?
         aria-label={label}
         className={
           variant === "card"
-            ? "inline-flex h-8 w-8 items-center justify-center text-deep/70 drop-shadow-[0_0_2px_rgba(255,255,255,0.95)] hover:text-navy"
+            ? `inline-flex h-8 w-8 items-center justify-center drop-shadow-[0_0_2px_rgba(255,255,255,0.95)] hover:text-navy ${on ? "text-navy" : "text-deep/70"}`
             : "inline-flex h-10 w-10 items-center justify-center rounded-[6px] border border-moss bg-white text-sm font-semibold text-moss hover:border-moss-hover hover:text-moss-hover md:h-auto md:w-auto md:gap-2 md:px-3 md:py-2"
         }
         onMouseDown={variant === "card" ? (event) => event.preventDefault() : undefined}
@@ -79,7 +79,7 @@ export function CompareButton({ id, variant = "inline" }: { id: string; variant?
 
 function CompareIcon({ active = false }: { active?: boolean }) {
   return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth={active ? 3.2 : 1.8} aria-hidden>
+    <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth={active ? 3.2 : 1.75} aria-hidden>
       <path d="M4 7.5h12.5" strokeLinecap="round" />
       <path d="M13 4 17.5 7.5 13 11" strokeLinecap="round" strokeLinejoin="round" />
       <path d="M20 16.5H7.5" strokeLinecap="round" />
@@ -88,7 +88,7 @@ function CompareIcon({ active = false }: { active?: boolean }) {
   );
 }
 
-export function CompareNavLink({ className }: { className?: string }) {
+export function useCompareNav() {
   const pathname = usePathname();
   const [count, setCount] = useState(0);
   const [href, setHref] = useState("/compare");
@@ -109,11 +109,26 @@ export function CompareNavLink({ className }: { className?: string }) {
   }, []);
 
   const active = pathname === "/compare" || pathname.startsWith("/compare/");
+  return { count, href, active };
+}
+
+export function CompareNavLink({
+  className,
+  onlyWhenFilled = false,
+  withIcon = false,
+}: {
+  className?: string;
+  onlyWhenFilled?: boolean;
+  withIcon?: boolean;
+}) {
+  const { count, href, active } = useCompareNav();
+  if (onlyWhenFilled && count === 0) return null;
   return (
     <Link href={href} aria-current={active ? "page" : undefined} className={className}>
+      {withIcon ? <CompareIcon /> : null}
       Сравнение
       {count > 0 ? (
-        <span className="ml-1 inline-flex min-w-5 items-center justify-center rounded-[6px] bg-moss px-1.5 text-xs font-semibold text-white">
+        <span className="ml-1 inline-flex min-w-5 items-center justify-center rounded-full bg-navy px-1.5 text-xs font-semibold text-white">
           {count}
         </span>
       ) : null}
