@@ -11,6 +11,7 @@ function requestHost(request: NextRequest) {
 }
 
 export function proxy(request: NextRequest) {
+  if (!site.redirectToPrimary) return NextResponse.next();
   const host = requestHost(request);
   if (!aliasHosts.has(host)) return NextResponse.next();
   const url = request.nextUrl.clone();

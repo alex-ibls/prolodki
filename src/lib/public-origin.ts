@@ -19,7 +19,7 @@ export function canonicalAuthOrigin(baseUrl: string) {
   try {
     const base = new URL(baseUrl);
     if (isLoopbackHost(base.hostname)) return base.origin;
-    if (isAliasHost(base.hostname)) return primary;
+    if (isAliasHost(base.hostname)) return site.redirectToPrimary ? primary : base.origin;
     return base.origin;
   } catch {
     return primary;
