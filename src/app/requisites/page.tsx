@@ -1,7 +1,12 @@
 import { pageFrame, pageTop } from "@/components/styles";
+import { pageMeta } from "@/lib/seo";
 import { site } from "@/lib/site";
 
-export const metadata = { title: "Реквизиты" };
+export const metadata = pageMeta({
+  title: "Реквизиты",
+  description: `Реквизиты ${site.shortName}: ИНН ${site.inn}, ОГРНИП ${site.ogrnip}. Магазин ${site.name}, г. ${site.city}.`,
+  path: "/requisites",
+});
 
 const rows = [
   ["Полное наименование", site.legalName],

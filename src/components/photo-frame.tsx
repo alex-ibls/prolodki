@@ -3,15 +3,40 @@
 import { useState } from "react";
 import { mediaUrl } from "@/lib/cover";
 
-export function PhotoFrame({ path, alt = "", className = "" }: { path?: string | null; alt?: string; className?: string }) {
+export function PhotoFrame({
+  path,
+  alt = "",
+  className = "",
+  width,
+  height,
+}: {
+  path?: string | null;
+  alt?: string;
+  className?: string;
+  width?: number;
+  height?: number;
+}) {
   const [broken, setBroken] = useState(false);
   const sized = /(?:^|\s)(?:aspect-|h-|w-|size-)/.test(className);
   if (!path || broken) return <PhotoPlaceholder className={sized ? className : `h-64 w-full ${className}`} />;
   return (
-    // Local uploads are served by the app route and are not part of the image optimizer.
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={mediaUrl(path)} alt={alt} draggable={false} className={className} onError={() => setBroken(true)} />
+    <img
+      src={frameSrc(path, width)}
+      alt={alt}
+      width={width}
+      height={height}
+      draggable={false}
+      className={className}
+      onError={() => setBroken(true)}
+    />
   );
+}
+
+function frameSrc(path: string, width?: number) {
+  const url = mediaUrl(path);
+  if (!width || !url.startsWith("/media/")) return url;
+  return `${url}?w=${width}`;
 }
 
 export function PhotoPlaceholder({ className = "" }: { className?: string }) {

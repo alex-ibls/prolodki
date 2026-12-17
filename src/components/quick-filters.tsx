@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { InfiniteProducts } from "@/components/infinite-products";
+import { MetrikaImpressions, type MetrikaProduct } from "@/components/metrika-commerce";
 import type { CardData } from "@/components/catalog-ui";
 import { catalogHref } from "@/lib/sef";
 
@@ -139,17 +140,27 @@ export function CatalogBoard({
   paths,
   initialItems,
   pages,
+  page = 1,
 }: {
   search: string;
   paths: Record<string, string>;
   initialItems: CardData[];
   pages: number;
+  page?: number;
 }) {
   const [view, setView] = useState<"grid" | "list">("grid");
+  const impressions: MetrikaProduct[] = initialItems.map((item) => ({
+    id: item.slug,
+    name: item.title,
+    price: item.priceKopeks / 100,
+    brand: item.brand || undefined,
+    category: item.category?.name,
+  }));
   return (
     <>
+      <MetrikaImpressions products={impressions} list="Каталог" />
       <QuickFilters search={search} paths={paths} view={view} onView={setView} />
-      <InfiniteProducts initialItems={initialItems} pages={pages} search={search} layout={view} />
+      <InfiniteProducts initialItems={initialItems} pages={pages} page={page} search={search} layout={view} />
     </>
   );
 }

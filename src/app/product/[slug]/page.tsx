@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { BreadcrumbNav } from "@/components/breadcrumbs";
+import { JsonLd } from "@/components/json-ld";
+import { MetrikaDetail } from "@/components/metrika-commerce";
 import { ProductGallery } from "@/components/product-gallery";
 import { YandexPlaceMap } from "@/components/yandex-place-map";
 import { ErrorNote, HighlightSpecs, highlightSpecs, specsOf, specValue } from "@/components/catalog-ui";
@@ -13,19 +16,46 @@ import { isFavorite } from "@/lib/activity";
 import { allCategories, publishedListingByPath } from "@/lib/catalog";
 import { categoryTrail } from "@/lib/breadcrumbs";
 import { categoryChain } from "@/lib/taxonomy";
-import { deliveryTerm, formatLogistics } from "@/lib/format";
+import { coverPath, mediaUrl } from "@/lib/cover";
+import { deliveryTerm, formatLogistics, formatOffer } from "@/lib/format";
 import { readQuery } from "@/lib/query";
 import { cartOptionsForListing } from "@/lib/cart";
 import { kitForNomenclature } from "@/lib/kit";
 import { catalogHref } from "@/lib/sef";
+import { breadcrumbJsonLd, productJsonLd, productMetaDescription } from "@/lib/seo";
+import { site } from "@/lib/site";
 
-export default async function ProductPage({
-  params,
-  searchParams,
-}: {
+type Props = {
   params: Promise<{ slug: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+};
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const item = await publishedListingByPath(slug);
+  if (!item) return { title: "Товар не найден", robots: { index: false, follow: false } };
+  const path = `/product/${item.slug}`;
+  const description = productMetaDescription({
+    title: item.title,
+    description: item.description,
+    brand: item.brand,
+    price: item.priceKopeks > 0 ? formatOffer(item.priceKopeks) : "",
+  });
+  const image = coverPath(item.images[0]);
+  return {
+    title: item.title,
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      title: `${item.title} — ${site.name}`,
+      description,
+      url: path,
+      images: image ? [{ url: mediaUrl(image), alt: item.title }] : undefined,
+    },
+  };
+}
+
+export default async function ProductPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const { one } = await readQuery(searchParams);
   const item = await publishedListingByPath(slug);
@@ -37,6 +67,11 @@ export default async function ProductPage({
   const kit = item.source === "company" && item.nomenclatureId ? await kitForNomenclature(item.nomenclatureId) : [];
   const logistics = formatLogistics(item.logisticsKopeks);
   const leadTime = deliveryTerm(item.quantity);
+  const crumbs = [{ href: "/", label: "Главная" }, ...parents, { href: `/product/${item.slug}`, label: item.title }];
+  const images = item.images.flatMap((image) => {
+    const path = image.kind === "video" ? image.posterPath : image.path;
+    return path ? [mediaUrl(path)] : [];
+  });
   const specs = [
     item.brand
       ? {
@@ -59,7 +94,31 @@ export default async function ProductPage({
   ].filter((row) => row !== null);
   return (
     <>
-    <BreadcrumbNav crumbs={[{ href: "/", label: "Главная" }, ...parents, { href: `/product/${item.slug}`, label: item.title }]} />
+    <JsonLd data={breadcrumbJsonLd(crumbs)} />
+    <JsonLd
+      data={productJsonLd({
+        slug: item.slug,
+        title: item.title,
+        description: item.description,
+        images,
+        brand: item.brand,
+        category: item.category?.name,
+        priceKopeks: item.priceKopeks,
+        quantity: item.quantity,
+        onOrder: item.onOrder,
+        specs: specs.map((spec) => ({ label: spec.label, value: spec.value })),
+      })}
+    />
+    <MetrikaDetail
+      product={{
+        id: item.slug,
+        name: item.title,
+        price: item.priceKopeks / 100,
+        brand: item.brand || undefined,
+        category: item.category?.name,
+      }}
+    />
+    <BreadcrumbNav crumbs={crumbs} />
     <main className={`${pageFrame} flex flex-col gap-6 max-md:!pb-[calc(7.5rem+env(safe-area-inset-bottom))] md:grid md:grid-cols-2`}>
       <KitProvider
         groups={kit}

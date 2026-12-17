@@ -9,6 +9,7 @@ export function callbackLetter(input: { name: string; phone: string; comment: st
   const phone = escapeHtml(input.phone);
   const comment = escapeHtml(input.comment || "нет");
   const href = escapeHtml(phoneHref);
+  const brand = escapeHtml(site.name);
   const html = `<!doctype html>
 <html lang="ru">
   <body style="margin:0;background:#f4f7fb;color:#1f2937;font-family:Inter,Arial,sans-serif;">
@@ -17,7 +18,7 @@ export function callbackLetter(input: { name: string; phone: string; comment: st
         <td align="center">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #e5eaf2;border-radius:6px;">
             <tr>
-              <td style="padding:20px 28px;border-bottom:1px solid #e5eaf2;font-size:18px;font-weight:800;color:#111827;">КАТЕР ЦЕНТР<span style="color:#2f6bff;">.РФ</span></td>
+              <td style="padding:20px 28px;border-bottom:1px solid #e5eaf2;font-size:18px;font-weight:800;color:#111827;">${brand}</td>
             </tr>
             <tr>
               <td style="padding:28px;font-size:15px;line-height:1.5;">

@@ -39,15 +39,15 @@ export function ProductFacts({
           Базовая комплектация
         </TabButton>
       </div>
-      <div className="mt-3" role="tabpanel">
-        {tab === "description" ? (
-          text ? <MarkdownView source={text} /> : <p className="text-sm text-muted">Описание пока не заполнено.</p>
-        ) : null}
-        {tab === "specs" ? (
-          specs.length ? <SpecGrid items={specs} /> : <p className="text-sm text-muted">Характеристики пока не заполнены.</p>
-        ) : null}
-        {tab === "reviews" ? (
-          reviews.length ? (
+      <div className="mt-3">
+        <div role="tabpanel" id="product-panel-description" aria-labelledby="product-tab-description" hidden={tab !== "description"}>
+          {text ? <MarkdownView source={text} /> : <p className="text-sm text-muted">Описание пока не заполнено.</p>}
+        </div>
+        <div role="tabpanel" id="product-panel-specs" aria-labelledby="product-tab-specs" hidden={tab !== "specs"}>
+          {specs.length ? <SpecGrid items={specs} /> : <p className="text-sm text-muted">Характеристики пока не заполнены.</p>}
+        </div>
+        <div role="tabpanel" id="product-panel-reviews" aria-labelledby="product-tab-reviews" hidden={tab !== "reviews"}>
+          {reviews.length ? (
             <div className="grid gap-4">
               {reviews.map((video) => (
                 <iframe
@@ -63,11 +63,11 @@ export function ProductFacts({
             </div>
           ) : (
             <p className="text-sm text-muted">Обзоров пока нет.</p>
-          )
-        ) : null}
-        {tab === "equipment" ? (
-          equipment ? <MarkdownView source={equipment} /> : <p className="text-sm text-muted">Базовая комплектация пока не заполнена.</p>
-        ) : null}
+          )}
+        </div>
+        <div role="tabpanel" id="product-panel-equipment" aria-labelledby="product-tab-equipment" hidden={tab !== "equipment"}>
+          {equipment ? <MarkdownView source={equipment} /> : <p className="text-sm text-muted">Базовая комплектация пока не заполнена.</p>}
+        </div>
       </div>
     </section>
   );
@@ -89,6 +89,7 @@ function TabButton({
       type="button"
       role="tab"
       id={`product-tab-${id}`}
+      aria-controls={`product-panel-${id}`}
       aria-selected={active}
       className={`shrink-0 whitespace-nowrap border-b-2 px-1 py-2 text-sm font-semibold ${active ? "border-moss text-deep" : "border-transparent text-muted"}`}
       onClick={onClick}

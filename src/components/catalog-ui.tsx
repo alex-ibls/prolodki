@@ -144,7 +144,13 @@ export function ProductCard({ item, layout = "grid" }: { item: CardData; layout?
       <div className={`relative ${list ? "w-52 shrink-0" : ""}`}>
         <Link href={`/product/${item.slug}`} className="block">
           <span className="relative block overflow-hidden bg-white">
-            <PhotoFrame path={photo} className={`${list ? "aspect-square" : "aspect-[16/10]"} block h-full w-full object-cover`} />
+            <PhotoFrame
+              path={photo}
+              alt={item.title}
+              width={960}
+              height={list ? 960 : 600}
+              className={`${list ? "aspect-square" : "aspect-[16/10]"} block h-full w-full object-cover`}
+            />
             {item.condition === "used" ? (
               <span className="absolute left-2 top-2 rounded-md bg-deep/80 px-1.5 py-0.5 text-[11px] font-medium text-white">БУ</span>
             ) : null}

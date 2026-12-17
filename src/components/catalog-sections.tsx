@@ -44,9 +44,7 @@ export function CatalogSections({
         </aside>
         <div className="min-w-0">
           {active ? (
-            <h1 className={row.items.length > 0 ? "sr-only" : "mb-3 font-display text-xl font-extrabold tracking-tight text-deep md:text-2xl"}>
-              {active.name}
-            </h1>
+            <h1 className="mb-3 font-display text-xl font-extrabold tracking-tight text-deep md:text-2xl">{active.name}</h1>
           ) : null}
           {children}
         </div>

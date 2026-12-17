@@ -17,7 +17,7 @@ export function escapeHtml(value: string) {
 }
 
 export function letterText(lines: string[]) {
-  return [...lines, "", "КАТЕР ЦЕНТР.РФ", site.tagline, site.phone, site.email, site.address].join("\n");
+  return [...lines, "", site.name, site.tagline, site.phone, site.email, site.address].join("\n");
 }
 
 export function letterHtml(input: { greeting: string; body: string; actionLabel: string; actionUrl: string; note: string }) {
@@ -32,6 +32,7 @@ export function letterHtml(input: { greeting: string; body: string; actionLabel:
   const email = escapeHtml(site.email);
   const address = escapeHtml(site.address);
   const tagline = escapeHtml(site.tagline);
+  const brand = escapeHtml(site.name);
 
   return `<!doctype html>
 <html lang="ru">
@@ -46,7 +47,7 @@ export function letterHtml(input: { greeting: string; body: string; actionLabel:
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid ${line};border-radius:6px;">
             <tr>
               <td style="padding:20px 28px;border-bottom:1px solid ${line};">
-                <a href="${home}" style="font-size:18px;font-weight:800;letter-spacing:-0.02em;color:${deep};text-decoration:none;">КАТЕР ЦЕНТР<span style="color:${moss};">.РФ</span></a>
+                <a href="${home}" style="font-size:18px;font-weight:800;letter-spacing:-0.02em;color:${deep};text-decoration:none;">${brand}</a>
               </td>
             </tr>
             <tr>

@@ -1,3 +1,5 @@
+import { unstable_cache } from "next/cache";
+import { cache } from "react";
 import { and, asc, desc, eq, gte, ilike, inArray, lte, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { ensureSearch } from "@/db/ensure";
@@ -29,9 +31,13 @@ export type CatalogQuery = {
 
 const pageSize = 12;
 
-export async function allCategories() {
-  return db.select().from(categories).orderBy(asc(categories.sort), asc(categories.name));
-}
+const readCategories = unstable_cache(
+  async () => db.select().from(categories).orderBy(asc(categories.sort), asc(categories.name)),
+  ["all-categories-v1"],
+  { revalidate: 60 },
+);
+
+export const allCategories = cache(async () => readCategories());
 
 export function subtreeIds(
   all: { id: number; parentId: number | null; slug: string }[],
@@ -94,6 +100,19 @@ export function catalogQueryFromSearchParams(params: URLSearchParams): CatalogQu
 export async function searchCatalog(query: CatalogQuery, options?: { countOnly?: boolean }) {
   await ensureSearch();
   await ensureSafeListingSlugs();
+  return cachedSearch(JSON.stringify({ query, countOnly: options?.countOnly === true }));
+}
+
+const cachedSearch = unstable_cache(
+  async (payload: string) => {
+    const parsed = JSON.parse(payload) as { query: CatalogQuery; countOnly: boolean };
+    return runSearch(parsed.query, parsed.countOnly);
+  },
+  ["search-catalog-v1"],
+  { revalidate: 60 },
+);
+
+async function runSearch(query: CatalogQuery, countOnly: boolean) {
   const categoryRows = withoutDemo(await allCategories());
   const conditions: SQL[] = [eq(listings.status, "published")];
 
@@ -217,7 +236,7 @@ export async function searchCatalog(query: CatalogQuery, options?: { countOnly?:
     .from(listings)
     .where(where);
   const total = totalRow?.count ?? 0;
-  if (options?.countOnly) {
+  if (countOnly) {
     return {
       rows: [],
       total,
@@ -276,7 +295,7 @@ export async function searchCatalog(query: CatalogQuery, options?: { countOnly?:
   };
 }
 
-export async function getPublishedListing(slug: string) {
+export const getPublishedListing = cache(async (slug: string) => {
   return db.query.listings.findFirst({
     where: and(eq(listings.slug, slug), eq(listings.status, "published")),
     with: {
@@ -288,9 +307,9 @@ export async function getPublishedListing(slug: string) {
       organization: true,
     },
   });
-}
+});
 
-export async function publishedListingByPath(slug: string) {
+export const publishedListingByPath = cache(async (slug: string) => {
   await ensureSafeListingSlugs();
   const exact = await getPublishedListing(slug);
   if (exact) return exact;
@@ -311,7 +330,7 @@ export async function publishedListingByPath(slug: string) {
     .limit(2);
   if (rows.length !== 1) return null;
   return getPublishedListing(rows[0].slug);
-}
+});
 
 export async function suggestBrands(term: string) {
   return db

@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { addToCartAction, saveConfigurationAction } from "@/actions/store";
+import { pushEcommerce } from "@/components/metrika-commerce";
 import { TrashIcon } from "@/components/action-icons";
 import { PhotoFrame } from "@/components/photo-frame";
 import { actionClass } from "@/components/styles";
@@ -207,7 +208,26 @@ export function ProductCost() {
       <div className="flex items-center gap-2 md:mt-3 md:block">
         <p className="min-w-0 text-lg font-bold text-deep md:text-2xl">{formatRub(kit.total)}</p>
         {kit.orderable ? (
-          <form id="product-order" action={addToCartAction} className="hidden md:block">
+          <form
+            id="product-order"
+            action={addToCartAction}
+            className="hidden md:block"
+            onSubmit={() => {
+              pushEcommerce({
+                currencyCode: "RUB",
+                add: {
+                  products: [
+                    {
+                      id: kit.slug,
+                      name: kit.title,
+                      price: kit.total / 100,
+                      quantity: 1,
+                    },
+                  ],
+                },
+              });
+            }}
+          >
             <input type="hidden" name="listingId" value={kit.listingId} />
             <input type="hidden" name="slug" value={kit.slug} />
             <input type="hidden" name="next" value={`/product/${kit.slug}`} />

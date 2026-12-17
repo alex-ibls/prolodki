@@ -7,16 +7,18 @@ import { secondaryClass } from "@/components/styles";
 export function InfiniteProducts({
   initialItems,
   pages,
+  page: initialPage = 1,
   search,
   layout = "grid",
 }: {
   initialItems: CardData[];
   pages: number;
+  page?: number;
   search: string;
   layout?: "grid" | "list";
 }) {
   const [items, setItems] = useState(initialItems);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(initialPage);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);

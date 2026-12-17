@@ -200,7 +200,13 @@ export function ProductGallery({
                   playerClass="aspect-[4/3] w-full bg-foam object-contain"
                 />
               ) : (
-                <PhotoFrame path={image.path} className="pointer-events-none aspect-[4/3] w-full object-cover" />
+                <PhotoFrame
+                  path={image.path}
+                  alt={`${title}, фото ${imageIndex + 1}`}
+                  width={1440}
+                  height={1080}
+                  className="pointer-events-none aspect-[4/3] w-full object-cover"
+                />
               )}
               {isVideo(image) ? null : (
                 <Zone

@@ -1,3 +1,5 @@
+import { unstable_cache } from "next/cache";
+import { cache } from "react";
 import { asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { brands, categories, listings, nomenclature } from "@/db/schema";
@@ -96,9 +98,13 @@ export async function assertLeafCategory(categoryId: number) {
   return category;
 }
 
-export async function allBrands() {
-  return db.select().from(brands).orderBy(asc(brands.sort), asc(brands.name));
-}
+const readBrands = unstable_cache(
+  async () => db.select().from(brands).orderBy(asc(brands.sort), asc(brands.name)),
+  ["all-brands-v1"],
+  { revalidate: 60 },
+);
+
+export const allBrands = cache(async () => readBrands());
 
 export async function resolveBrandId(raw: string) {
   if (!raw.trim()) return { brandId: null as number | null, brand: "" };

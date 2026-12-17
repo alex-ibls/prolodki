@@ -1,8 +1,13 @@
 import Link from "next/link";
 import { actionClass, pageFrame, pageTop, panelClass } from "@/components/styles";
+import { pageMeta } from "@/lib/seo";
 import { site } from "@/lib/site";
 
-export const metadata = { title: "Контакты" };
+export const metadata = pageMeta({
+  title: "Контакты",
+  description: `Магазин ${site.name} в г. ${site.city}. Телефон ${site.phone}, почта ${site.email}. Часы: ${site.hours}.`,
+  path: "/contacts",
+});
 
 export default function ContactsPage() {
   return (
