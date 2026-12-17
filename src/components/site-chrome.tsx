@@ -244,7 +244,9 @@ export function SiteFooter() {
           </ul>
         </div>
         <div>
-          <p className="text-xs font-semibold text-muted">Контакты</p>
+          <Link href="/contacts" className="font-semibold text-deep hover:underline">
+            Контакты
+          </Link>
           <a href={`tel:${site.phoneHref}`} className="mt-2 block font-semibold text-deep">
             {site.phone}
           </a>
@@ -258,14 +260,10 @@ export function SiteFooter() {
           <Link href="/tuning" className="mt-2 block font-semibold text-deep hover:underline">
             Тюнинг студия
           </Link>
-          <Link href="/contacts" className="mt-2 block font-semibold text-deep hover:underline">
-            Контакты
-          </Link>
           <Link href="/requisites" className="mt-2 inline-block font-semibold text-deep hover:underline">
             Реквизиты
           </Link>
-          <p className="mt-1">{site.shortName}</p>
-          <Link href="/privacy" className="mt-2 inline-block text-muted hover:text-deep">
+          <Link href="/privacy" className="mt-2 block text-muted hover:text-deep">
             Политика конфиденциальности
           </Link>
         </div>
