@@ -11,7 +11,13 @@ function hostOf(domain: string) {
 const aliasHosts = new Set(site.aliases.map(hostOf));
 
 export function isAliasHost(hostname: string) {
-  return aliasHosts.has(hostname.trim().toLowerCase());
+  const host = hostname.trim().toLowerCase().replace(/:\d+$/, "");
+  if (aliasHosts.has(host)) return true;
+  try {
+    return aliasHosts.has(new URL(`https://${host}`).hostname.toLowerCase());
+  } catch {
+    return false;
+  }
 }
 
 export function canonicalAuthOrigin(baseUrl: string) {

@@ -2,8 +2,7 @@ export const site = {
   name: "Катер-Центр",
   domain: "katercenter.ru",
   url: "https://katercenter.ru",
-  /** Временно выключено: старые адреса открываются сами, без перехода на основной домен. */
-  redirectToPrimary: false,
+  redirectToPrimary: true,
   aliases: ["www.katercenter.ru", "катерцентр.рф", "www.катерцентр.рф", "катер-центр.рф", "lodki.in.ru.net"],
   tagline: "Лодки, катера и яхты",
   phone: "+7 (999) 095-10-41",

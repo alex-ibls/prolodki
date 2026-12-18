@@ -3,11 +3,16 @@ import type { NextRequest } from "next/server";
 import { site } from "@/lib/site";
 
 const primary = new URL(site.url);
-const aliasHosts = new Set(site.aliases.map((domain) => new URL(`https://${domain}`).host));
+const aliasHosts = new Set(site.aliases.map((domain) => new URL(`https://${domain}`).hostname.toLowerCase()));
 
 function requestHost(request: NextRequest) {
   const raw = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "";
-  return raw.split(",")[0].trim().replace(/:\d+$/, "").toLowerCase();
+  const host = raw.split(",")[0].trim().replace(/:\d+$/, "").toLowerCase();
+  try {
+    return new URL(`https://${host}`).hostname.toLowerCase();
+  } catch {
+    return host;
+  }
 }
 
 export function proxy(request: NextRequest) {
