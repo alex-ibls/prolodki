@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { BreadcrumbNav } from "@/components/breadcrumbs";
 import { JsonLd } from "@/components/json-ld";
-import { MetrikaDetail } from "@/components/metrika-commerce";
 import { ProductGallery } from "@/components/product-gallery";
 import { YandexPlaceMap } from "@/components/yandex-place-map";
 import { ErrorNote, HighlightSpecs, highlightSpecs, specsOf, specValue } from "@/components/catalog-ui";
@@ -108,15 +107,6 @@ export default async function ProductPage({ params, searchParams }: Props) {
         onOrder: item.onOrder,
         specs: specs.map((spec) => ({ label: spec.label, value: spec.value })),
       })}
-    />
-    <MetrikaDetail
-      product={{
-        id: item.slug,
-        name: item.title,
-        price: item.priceKopeks / 100,
-        brand: item.brand || undefined,
-        category: item.category?.name,
-      }}
     />
     <BreadcrumbNav crumbs={crumbs} />
     <main className={`${pageFrame} flex flex-col gap-6 max-md:!pb-[calc(7.5rem+env(safe-area-inset-bottom))] md:grid md:grid-cols-2`}>

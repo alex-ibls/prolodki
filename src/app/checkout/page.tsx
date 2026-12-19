@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { checkoutAction, updateCartAction } from "@/actions/store";
-import { CommerceForm } from "@/components/metrika-commerce";
 import { ErrorNote } from "@/components/catalog-ui";
 import { PhotoFrame } from "@/components/photo-frame";
 import { coverPath } from "@/lib/cover";
@@ -133,7 +132,7 @@ export default async function CheckoutPage({
           {orderable.length > 1 ? <p className="text-lg">К оплате {formatRub(total)}</p> : null}
         </div>
       ) : null}
-      <CommerceForm action={checkoutAction} className={`${panelClass} grid w-full divide-y divide-line`}>
+      <form action={checkoutAction} className={`${panelClass} grid w-full divide-y divide-line`}>
         <div className="grid gap-3 pb-3 sm:grid-cols-2">
           <label className="text-sm">
             Имя
@@ -188,7 +187,7 @@ export default async function CheckoutPage({
             Подтвердить заказ
           </button>
         </div>
-      </CommerceForm>
+      </form>
       </div>
     </main>
   );

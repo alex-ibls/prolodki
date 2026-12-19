@@ -1,5 +1,4 @@
 import { cancelOrderAction, transitionLineAction } from "@/actions/store";
-import { MetrikaPurchase } from "@/components/metrika-commerce";
 import { CrumbTitle } from "@/components/breadcrumbs";
 import { PhotoFrame } from "@/components/photo-frame";
 import { buttonClass, secondaryClass } from "@/components/styles";
@@ -62,19 +61,8 @@ export async function OrderView({
   const facts = isBuyer ? null : await orderLineFacts(lines);
   const status = deriveOrderStatus(lines);
   const buyerCanCancel = isBuyer && lines.length > 0 && lines.every((line) => line.lineStatus === "placed");
-  const createdAt = order.createdAt instanceof Date ? order.createdAt.toISOString() : String(order.createdAt);
   return (
     <article className="rounded-3xl border border-line bg-card p-4">
-      <MetrikaPurchase
-        orderId={String(order.orderNo)}
-        createdAt={createdAt}
-        products={order.items.map((line) => ({
-          id: line.listingId || line.id,
-          name: line.title,
-          price: line.priceKopeks / 100,
-          quantity: line.qty,
-        }))}
-      />
       <CrumbTitle label={`Заказ ${orderCode(order.orderNo)}`} />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>

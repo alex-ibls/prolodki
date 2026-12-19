@@ -38,11 +38,6 @@ export async function StorefrontCatalog({ params }: { params: URLSearchParams })
   return (
     <main className={`${pageFrame} max-w-7xl ${query.category ? "" : pageTop}`}>
       {crumbs.length > 1 ? <JsonLd data={breadcrumbJsonLd(crumbs)} /> : null}
-      {home ? (
-        <h1 className="mb-4 font-display text-2xl font-extrabold tracking-tight text-deep md:text-3xl">
-          Лодки, катера и моторы в г. {site.city}
-        </h1>
-      ) : null}
       {query.q && !query.category ? (
         <h1 className="mb-4 font-display text-2xl font-extrabold tracking-tight text-deep md:text-3xl">Поиск: {query.q}</h1>
       ) : null}
@@ -82,6 +77,11 @@ export async function StorefrontCatalog({ params }: { params: URLSearchParams })
         />
         <CatalogPagination page={result.page} pages={result.pages} search={search} paths={paths} />
       </CatalogSections>
+      {home ? (
+        <h1 className="mt-8 font-display text-2xl font-extrabold tracking-tight text-deep md:text-3xl">
+          Лодки, катера и моторы в г. {site.city}
+        </h1>
+      ) : null}
     </main>
   );
 }
