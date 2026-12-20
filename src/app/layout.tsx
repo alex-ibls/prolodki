@@ -3,6 +3,7 @@ import { Inter_Tight } from "next/font/google";
 import { BreadcrumbBar, CrumbProvider } from "@/components/breadcrumbs";
 import { SiteFooter, SiteHeaderSlot } from "@/components/shell";
 import { JsonLd } from "@/components/json-ld";
+import { YandexMetrika } from "@/components/yandex-metrika";
 import { allCategories } from "@/lib/catalog";
 import { businessJsonLd } from "@/lib/seo";
 import { allBrands } from "@/lib/taxonomy";
@@ -47,6 +48,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <SiteFooter />
         </CrumbProvider>
         <JsonLd data={businessJsonLd()} />
+        <YandexMetrika />
       </body>
     </html>
   );
